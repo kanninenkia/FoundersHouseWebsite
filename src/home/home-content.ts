@@ -43,7 +43,7 @@ export const homeContent = {
     },
     {
       name: "TIMO AHOPELTO",
-      quote: "The environment matters more than people realize. Founders House gets this right—it's about surrounding yourself with people who are building the future.",
+      quote: "Founders House has it all: right people and excitement to build the future!",
       imageUrl: "/assets/images/team/petteri.webp",
       nameColor: "dark-red" as const,
       delay: 0.3,
