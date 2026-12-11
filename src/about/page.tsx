@@ -19,7 +19,7 @@ const SECTION5_MAP_TOP_IMG_SRC = "/assets/models/radar.webp";
 
 // Profile images for preloading
 const PROFILE_IMAGES = [
-  "/assets/images/team/kia2.0.jpg",
+  "/assets/images/team/kia.webp",
   "/assets/images/team/lenni.webp",
   "/assets/images/team/arttu.webp",
   "/assets/images/team/lasse.webp",

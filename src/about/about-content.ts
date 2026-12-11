@@ -51,7 +51,7 @@ export const aboutContent = {
         tagline: "CEO",
         email: "kia@founders-house.fi",
         linkedin: "https://www.linkedin.com/in/kiakanninen/",
-        image: "assets/images/team/kia2.0.jpg",
+        image: "assets/images/team/kia.webp",
       },
       {
         id: "lenni",
