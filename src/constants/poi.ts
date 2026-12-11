@@ -128,22 +128,21 @@ export const SUPERCELL_POI: PointOfInterest = {
 }
 
 /**
- * Relex
- * Note: Relex is not on the map - using placeholder coordinates
+ * Aiven
  */
-export const RELEX_POI: PointOfInterest = {
-  id: 'relex',
-  name: 'Relex',
-  description: 'AI-powered supply chain and retail planning platform',
-  website: 'https://relexsolutions.com',
+export const AIVEN_POI: PointOfInterest = {
+  id: 'aiven',
+  name: 'Aiven',
+  description: 'Open source data infrastructure platform',
+  website: 'https://aiven.io',
   mapCoords: {
-    x: -250,
-    y: 400
+    x: 160.98,
+    y: 838.37
   },
   worldCoords: {
-    x: -250,
-    y: -42,
-    z: -400
+    x: 160.98,
+    y: -45.38,
+    z: -838.37
   },
   cameraView: {
     distance: 450,
@@ -249,30 +248,6 @@ export const SWAPPIE_POI: PointOfInterest = {
 }
 
 /**
- * Linear
- */
-export const LINEAR_POI: PointOfInterest = {
-  id: 'linear',
-  name: 'Linear',
-  description: 'Fast issue tracking and project management for high-performing teams',
-  website: 'https://linear.app',
-  mapCoords: {
-    x: 163.29,
-    y: 289.33
-  },
-  worldCoords: {
-    x: 163.29,
-    y: -36.12,
-    z: -289.33
-  },
-  cameraView: {
-    distance: 450,
-    azimuth: 90,
-    elevation: 30
-  }
-}
-
-/**
  * Smartly
  */
 export const SMARTLY_POI: PointOfInterest = {
@@ -327,12 +302,11 @@ export const ILLUSIAN_POI: PointOfInterest = {
  */
 export const POINTS_OF_INTEREST: Record<string, PointOfInterest> = {
   LIFELINE_VENTURES: LIFELINE_VENTURES_POI,
-  RELEX: RELEX_POI,
+  AIVEN: AIVEN_POI,
   SUPERCELL: SUPERCELL_POI,
   WOLT: WOLT_POI,
-  OURA: OURA_POI,
   FOUNDERS_HOUSE: FOUNDERS_HOUSE_POI,
-  LINEAR: LINEAR_POI,
+  OURA: OURA_POI,
   SILO: SILO_POI,
   SWAPPIE: SWAPPIE_POI,
   SMARTLY: SMARTLY_POI,

@@ -2,17 +2,35 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" sizes="any" href="/assets/logos/logo.svg" />
-    <link rel="apple-touch-icon" href="/assets/logos/logo.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="icon" href="/assets/logos/favicon_solid.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/assets/logos/favicon_light.png" sizes="180x180" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#000000" />
-    <meta name="description" content="Founders House - Built for the obsessed. Built for the exceptional. A premium community space in Helsinki for ambitious founders." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://founders-house.fi/" />
+    <meta name="description" content="Founders House Helsinki - Built for the obsessed, built for the exceptional. This is where the next generation of Founders are born. Finland's GDP Growth starts here." />
 
     <!-- Open Graph / Social Media -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="FOUNDERS HOUSE" />
-    <meta property="og:description" content="Built for the obsessed. Built for the exceptional." />
-    <meta property="og:image" content="/assets/images/events/The Legends Day.webp" />
+    <meta property="og:url" content="https://founders-house.fi/" />
+    <meta property="og:site_name" content="Founders House Helsinki" />
+    <meta property="og:title" content="FOUNDERS HOUSE HELSINKI" />
+    <meta property="og:description" content="Built for the obsessed, built for the exceptional. This is where the next generation of Founders are born. Finland's GDP Growth starts here." />
+    <meta property="og:image" content="https://founders-house.fi/assets/images/meta_img.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1152" />
+    <meta property="og:image:height" content="648" />
+
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="FOUNDERS HOUSE HELSINKI" />
+    <meta name="twitter:description" content="Built for the obsessed, built for the exceptional. This is where the next generation of Founders are born. Finland's GDP Growth starts here." />
+    <meta name="twitter:image" content="https://founders-house.fi/assets/images/meta_img.png" />
+
+    <!-- Bing SEO -->
+    <meta name="msvalidate.01" content="28AB8A66BF930F9E510797192E585F01" />
 
     <!-- Preconnect to Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -20,25 +38,17 @@
 
     <!-- Load fonts (consolidated from all CSS files) -->
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=Outfit:wght@400;800&display=swap" rel="stylesheet" />
-
-    <!-- TODO: Add Twitter Cards before marketing/sharing
-         Makes links look beautiful when shared on Twitter/X with image preview
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="FOUNDERS HOUSE" />
-    <meta name="twitter:description" content="Built for the obsessed. Built for the exceptional." />
-    <meta name="twitter:image" content="/assets/images/events/The Legends Day.webp" />
-    -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@graph": [
         {
           "@type": "Organization",
-          "@id": "https://foundershouse.com/#organization",
-          "name": "Founders House",
-          "url": "https://foundershouse.com",
-          "logo": "https://foundershouse.com/assets/logos/logo.svg",
-          "description": "Built for the obsessed. Built for the exceptional. A premium community space in Helsinki for ambitious founders.",
+          "@id": "https://founders-house.fi/#organization",
+          "name": "Founders House Helsinki",
+          "url": "https://founders-house.fi",
+          "logo": "https://founders-house.fi/assets/logos/FH_horizontal_logo.webp",
+          "description": "Built for the obsessed, built for the exceptional. This is where the next generation of Founders are born. Finland's GDP Growth starts here.",
           "address": {
             "@type": "PostalAddress",
             "addressLocality": "Helsinki",
@@ -47,24 +57,61 @@
         },
         {
           "@type": "WebSite",
-          "@id": "https://foundershouse.com/#website",
-          "url": "https://foundershouse.com",
-          "name": "Founders House",
-          "publisher": { "@id": "https://foundershouse.com/#organization" }
+          "@id": "https://founders-house.fi/#website",
+          "url": "https://founders-house.fi",
+          "name": "Founders House Helsinki",
+          "publisher": { "@id": "https://founders-house.fi/#organization" }
         },
         {
           "@type": "WebPage",
-          "@id": "https://foundershouse.com/#webpage",
-          "url": "https://foundershouse.com/",
+          "@id": "https://founders-house.fi/#webpage",
+          "url": "https://founders-house.fi/",
           "name": "Founders House - Helsinki",
-          "description": "Built for the obsessed. Built for the exceptional. A premium community space in Helsinki for ambitious founders.",
-          "isPartOf": { "@id": "https://foundershouse.com/#website" }
+          "description": "Built for the obsessed, built for the exceptional. This is where the next generation of Founders are born. Finland's GDP Growth starts here.",
+          "isPartOf": { "@id": "https://founders-house.fi/#website" }
+        },
+        {
+          "@type": "ItemList",
+          "@id": "https://founders-house.fi/#primary-sitelinks",
+          "name": "Primary pages",
+          "itemListElement": [
+            {
+              "@type": "SiteNavigationElement",
+              "position": 1,
+              "name": "Map",
+              "url": "https://founders-house.fi/"
+            },
+            {
+              "@type": "SiteNavigationElement",
+              "position": 2,
+              "name": "Home",
+              "url": "https://founders-house.fi/home"
+            },
+            {
+              "@type": "SiteNavigationElement",
+              "position": 3,
+              "name": "About",
+              "url": "https://founders-house.fi/about"
+            },
+            {
+              "@type": "SiteNavigationElement",
+              "position": 4,
+              "name": "Join",
+              "url": "https://founders-house.fi/join"
+            },
+            {
+              "@type": "SiteNavigationElement",
+              "position": 5,
+              "name": "Events",
+              "url": "https://founders-house.fi/events"
+            }
+          ]
         }
       ]
     }
     </script>
 
-    <title>FOUNDERS HOUSE</title>
+    <title>FOUNDERS HOUSE HELSINKI</title>
     <style>
       /* Prevent white flash during page transitions */
       html {

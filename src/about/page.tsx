@@ -8,9 +8,9 @@ import "./pageMobile.css";
 import { Footer, NavBar } from "../components/layout";
 import { aboutContent } from './about-content';
 
-const HEADER_IMG_SRC = "/assets/images/membership/join-process.webp";
+const HEADER_IMG_SRC = "/assets/images/events/join-process.webp";
 const SECTION2_IMG_SRC = "/assets/images/events/Wave x Maki Photo (2).webp";
-const SECTION3_IMG_1_SRC = "/assets/images/events/FH_people1.webp";
+const SECTION3_IMG_1_SRC = "/assets/images/membership/FH_people1.webp";
 const SECTION3_IMG_2_SRC = "/assets/images/events/Wave x Maki Photo.webp";
 const SECTION3_IMG_3_SRC = "/assets/images/events/LoadInImage-min.webp";
 const SECTION4_IMG_SRC = "/assets/images/events/FH_zechen.webp";
@@ -27,7 +27,7 @@ const PROFILE_IMAGES = [
   "/assets/images/team/robin.webp"
 ];
 
-export default function AboutPage({ audioRef, audio2Ref }: { audioRef?: React.MutableRefObject<HTMLAudioElement | null>, audio2Ref?: React.MutableRefObject<HTMLAudioElement | null> }) {
+export default function AboutPage() {
   const [stage, setStage] = useState(1);
   const [showNavBar, setShowNavBar] = useState(false);
   // For team hover effect
@@ -68,7 +68,7 @@ export default function AboutPage({ audioRef, audio2Ref }: { audioRef?: React.Mu
   useEffect(() => {
     const timer = setTimeout(() => {
       setShowNavBar(true);
-    }, 6000);
+    }, 3000);
     return () => clearTimeout(timer);
   }, []);
 
@@ -165,14 +165,14 @@ export default function AboutPage({ audioRef, audio2Ref }: { audioRef?: React.Mu
   // Transition from stage 1 to stage 2 after a delay
   useEffect(() => {
     if (stage === 1) {
-      const timer = setTimeout(() => setStage(2), 3000); // 2 seconds for stage 1, then transition
+      const timer = setTimeout(() => setStage(2), 1000); // 2 seconds for stage 1, then transition
       return () => clearTimeout(timer);
     }
   }, [stage]);
 
   return (
     <div style={{ position: "relative", maxWidth: "100%", minHeight: "100vh", background: "#2B0906" }}>
-      <NavBar logoColor="dark" hamburgerColor="#FFF8F2" streakColor="rgba(216, 46, 17, 1)" opacity={showNavBar ? 1 : 0} audioRef={audioRef} audio2Ref={audio2Ref} />
+      <NavBar logoColor="dark" hamburgerColor="#FFF8F2" streakColor="rgba(216, 46, 17, 1)" opacity={showNavBar ? 1 : 0} />
       
       {/*---------------------------------------------------------------------*/}
       {/* Persistent animated image container */}

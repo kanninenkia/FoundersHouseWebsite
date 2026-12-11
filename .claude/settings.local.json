@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e:*)",
+      "Bash(\"c:/Documents/Dev/foundershouse1/src/join/page.css\":*)"
+    ]
+  }
+}

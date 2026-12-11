@@ -13,9 +13,9 @@ import { joinContent } from './join-content';
 const HEADER_IMG_SRC = "/assets/images/membership/horses.webp";
 const RESIDENT_SRC = "/assets/images/membership/resident.webp";
 const MEMBER_SRC = "/assets/images/membership/member.webp";
-const PROCESS_SRC = "/assets/images/membership/join-process.webp";
+const PROCESS_SRC = "/assets/images/membership/FH_people1.webp";
 
-export default function JoinPage({ audioRef, audio2Ref }: { audioRef?: React.MutableRefObject<HTMLAudioElement | null>, audio2Ref?: React.MutableRefObject<HTMLAudioElement | null> }) {
+export default function JoinPage() {
   const [stage, setStage] = useState(1);
   const [showNavBar, setShowNavBar] = useState(false);
   const [enableScrollScale, setEnableScrollScale] = useState(false);
@@ -39,7 +39,7 @@ export default function JoinPage({ audioRef, audio2Ref }: { audioRef?: React.Mut
     useEffect(() => {
     const timer = setTimeout(() => {
       setShowNavBar(true);
-    }, 6000);
+    }, 3000);
     return () => clearTimeout(timer);
   }, []);
 
@@ -89,7 +89,7 @@ export default function JoinPage({ audioRef, audio2Ref }: { audioRef?: React.Mut
   useEffect(() => {
     if (stage === 1) {
       setEnableScrollScale(false);
-      const timer = setTimeout(() => setStage(2), 3000);
+      const timer = setTimeout(() => setStage(2), 1000);
       return () => clearTimeout(timer);
     } else if (stage === 2) {
       // Wait for the transition to finish before enabling scroll-based scale
@@ -100,7 +100,7 @@ export default function JoinPage({ audioRef, audio2Ref }: { audioRef?: React.Mut
 
   return (
     <div style={{ position: "relative", maxWidth: "100%", minHeight: "100vh", background: "#2B0906" }}>
-      <NavBar logoColor="dark" hamburgerColor="#FFF8F2" streakColor="rgba(216, 46, 17, 1)" opacity={showNavBar ? 1 : 0} audioRef={audioRef} audio2Ref={audio2Ref} />
+      <NavBar logoColor="dark" hamburgerColor="#FFF8F2" streakColor="rgba(216, 46, 17, 1)" opacity={showNavBar ? 1 : 0} />
       <section className="visually-hidden" aria-label="Join Founders House">
         <h1>Join Founders House</h1>
         <p>Apply to become part of Founders House in Helsinki.</p>
@@ -187,7 +187,7 @@ export default function JoinPage({ audioRef, audio2Ref }: { audioRef?: React.Mut
             initial={{ opacity: 1, y: 15 }}
             exit={{ opacity: 0.5, y: -30 }}
             transition={{ duration: 2, ease: [0.32, 0.26, 0, 1] }}
-            style={{ position: "absolute", width: "100%", height: "100vh", zIndex: 1 }}
+            style={{ position: "absolute", width: "100%", height: "100vh", zIndex: 5 }}
           >
             <div className="corner-elements">
               <motion.div
@@ -391,7 +391,41 @@ export default function JoinPage({ audioRef, audio2Ref }: { audioRef?: React.Mut
                       }}
                     />
                   </div>
-                                  </ParallaxMotion>
+                  <motion.div
+                    className="community-social-links"
+                    initial={{ opacity: 0 }}
+                    whileInView={{ opacity: 1 }}
+                    viewport={{ once: true, amount: 0.5 }}
+                    transition={{ delay: 0.2, duration: 0.6, ease: "easeOut" }}
+                  >
+                    <a
+                      href="https://www.instagram.com/foundershousehelsinki/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="community-social-icon"
+                      aria-label="Instagram"
+                    >
+                      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="2"/>
+                        <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="2"/>
+                        <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor"/>
+                      </svg>
+                    </a>
+                    <a
+                      href="https://www.linkedin.com/company/founders-house-helsinki/about/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="community-social-icon"
+                      aria-label="LinkedIn"
+                    >
+                      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <rect x="2" y="9" width="4" height="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <circle cx="4" cy="4" r="2" stroke="currentColor" strokeWidth="2"/>
+                      </svg>
+                    </a>
+                  </motion.div>
+                </ParallaxMotion>
               </motion.div>
             </div>
 

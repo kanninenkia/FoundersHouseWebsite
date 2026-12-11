@@ -7,13 +7,10 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import FloatingParticlesOverlay from './FloatingParticlesOverlay'
 import { HelsinkiScene } from '../../core'
 import { motion } from 'framer-motion'
-import type { PointOfInterest } from '../../constants/poi'
-import { POINTS_OF_INTEREST } from '../../constants/poi'
-import { POINavigator } from './POINavigator'
 import POILayer from './POILayer'
-import { POIInfoBox } from './POIInfoBox'
 import { Button } from '../ui'
 import { NavBar } from '../layout'
+import { useTransition } from '../transitions/TransitionContext'
 import './HelsinkiViewer.css'
 import './HelsinkiViewerMobile.css'
 import ParallaxMotion from '../../effects/ParallaxMotion'
@@ -21,6 +18,8 @@ import ParallaxMotion from '../../effects/ParallaxMotion'
 interface MapLoadingState {
   isLoaded: boolean
   progress: number
+  /** True when the 3D map could not be loaded/rendered; the page should continue without it */
+  failed?: boolean
 }
 
 interface HelsinkiViewerProps {
@@ -31,8 +30,6 @@ interface HelsinkiViewerProps {
   showUI?: boolean
   staticMode?: boolean; // disables drag/zoom/pan, enables only mouse-move camera
   environmentColor?: string; // custom background/environment color
-  audioRef?: React.MutableRefObject<HTMLAudioElement | null>
-  audio2Ref?: React.MutableRefObject<HTMLAudioElement | null>
 }
 
 export const HelsinkiViewer = ({
@@ -42,9 +39,9 @@ export const HelsinkiViewer = ({
   onMapLoadingChange,
   staticMode = false,
   environmentColor,
-  audioRef,
-  audio2Ref,
-}: HelsinkiViewerProps) => {  const containerRef = useRef<HTMLDivElement>(null)
+}: HelsinkiViewerProps) => {
+  const { navigateWithTransition } = useTransition()
+  const containerRef = useRef<HTMLDivElement>(null)
 
   const sceneRef = useRef<HelsinkiScene | null>(null)
   const animationFrameRef = useRef<number>(0)
@@ -63,6 +60,7 @@ export const HelsinkiViewer = ({
   const [showUIState, setShowUIState] = useState(false)
   const fadeTimers = useRef<{ hero?: NodeJS.Timeout; ui?: NodeJS.Timeout }>({})
   const [isCameraFlying, setIsCameraFlying] = useState(false)
+  const [isHeroFadingOut, setIsHeroFadingOut] = useState(false)
   const [showNavBar, setShowNavBar] = useState(false)
   const [showCustomCursor, setShowCustomCursor] = useState(false)
     // Track animation paused state
@@ -73,18 +71,23 @@ export const HelsinkiViewer = ({
   const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 })
   const targetCursorPosition = useRef({ x: 0, y: 0 })
   const [showDragIndicator, setShowDragIndicator] = useState(true)
-  const [activePOIKey, setActivePOIKey] = useState<string | null>('FOUNDERS_HOUSE')
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
-  const [selectedPOIInfo, setSelectedPOIInfo] = useState<PointOfInterest | null>(null)
-  const poiInfoBoxRef = useRef<HTMLDivElement>(null)
-
-  const [showExploreHint, setShowExploreHint] = useState(false)
-  const hintDismissedRef = useRef(false)
 
   const hasInteractedRef = useRef(false)
   const [isTransitionActive, setIsTransitionActive] = useState(false)
   const [isHoveringInteractive, setIsHoveringInteractive] = useState(false)
   const hoveringInteractiveRef = useRef(false)
+
+  // On mobile: kill the rAF loop as soon as transition fires so iOS Safari's
+  // event loop isn't saturated and React's scheduler can process state updates
+  useEffect(() => {
+    if (isTransitionActive && window.innerWidth <= 1024) {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current)
+        animationFrameRef.current = 0
+      }
+    }
+  }, [isTransitionActive])
 
   const handleLearnMoreClick = useCallback((event?: { preventDefault?: () => void }) => {
     event?.preventDefault?.()
@@ -93,17 +96,35 @@ export const HelsinkiViewer = ({
 
     setIsTransitionActive(true)
 
-    if (sceneRef.current) {
-      // Use dedicated zoom method for consistent transition
-      sceneRef.current.zoomToFoundersHouse(() => {
-        if ((window as any).navigateToLearnMore) {
-          ;(window as any).navigateToLearnMore()
-        }
+    const isMobile = window.innerWidth <= 1024
 
-        setIsTransitionActive(false)
-      })
+    // Cancel the rAF loop immediately on mobile. The isTransitionActive useEffect that
+    // normally does this never fires because React 18 batches setIsTransitionActive(true)
+    // and setIsTransitionActive(false) from the same click handler into one render,
+    // so the effect never sees the true value.
+    if (isMobile && animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current)
+      animationFrameRef.current = 0
     }
-  }, [isTransitionActive])
+
+    const doNavigate = () => {
+      sessionStorage.setItem('transitioningToLearnMore', 'true')
+      sessionStorage.setItem('skipIntro', 'true')
+      sessionStorage.setItem('hasVisitedMap', 'true')
+      navigateWithTransition('/home')
+      setIsTransitionActive(false)
+    }
+
+    setIsHeroFadingOut(true)
+
+    if (sceneRef.current && !isMobile) {
+      // Desktop: play 3D camera zoom into Founders House, then navigate
+      sceneRef.current.zoomToFoundersHouse(doNavigate)
+    } else {
+      // Mobile: skip the 3D zoom and navigate directly — pixel transition still plays
+      doNavigate()
+    }
+  }, [isTransitionActive, navigateWithTransition])
 
   // Sync menu state to ref so animate function can access it without recreating scene
   useEffect(() => {
@@ -118,7 +139,7 @@ export const HelsinkiViewer = ({
        targetCursorPosition.current = { x: e.clientX, y: e.clientY }
       const target = document.elementFromPoint(e.clientX, e.clientY)
       const isInteractive = !!target?.closest(
-        'a, button, .clickable, .navbar, .navbar-hamburger, .navbar-logo-container, .poi-navigator-wrapper, .full-screen-menu, .poi-info-box'
+        'a, button, .clickable, .navbar, .navbar-hamburger, .navbar-logo-container, .full-screen-menu'
       )
       if (isInteractive !== hoveringInteractiveRef.current) {
         hoveringInteractiveRef.current = isInteractive
@@ -142,8 +163,9 @@ export const HelsinkiViewer = ({
 
 
   useEffect(() => {
-    // Don't run cursor smoothing when menu is open
-    if (isMenuOpen) return;
+    // Don't run cursor smoothing when menu is open OR on mobile (performance)
+    const isMobile = window.innerWidth <= 1024;
+    if (isMenuOpen || isMobile) return;
 
     let animationFrameId: number
 
@@ -151,16 +173,16 @@ export const HelsinkiViewer = ({
       setCursorPosition(prev => {
         const dx = targetCursorPosition.current.x - prev.x
         const dy = targetCursorPosition.current.y - prev.y
-        
+
         // Lerp factor - lower = smoother but slower, higher = faster but less smooth
         const lerp = 0.3
-        
+
         return {
           x: prev.x + dx * lerp,
           y: prev.y + dy * lerp
         }
       })
-      
+
       animationFrameId = requestAnimationFrame(smoothCursor)
     }
 
@@ -201,34 +223,6 @@ export const HelsinkiViewer = ({
     }
   }, [scrollProgress])
 
-  // Cycling explore hint: fade in after 5s, show for duration, hide, repeat
-  useEffect(() => {
-    if (!showUIState) {
-      setShowExploreHint(false)
-      return
-    }
-
-    hintDismissedRef.current = false
-    const timeouts: ReturnType<typeof setTimeout>[] = []
-
-    const cycle = (initialDelay: number) => {
-      const t1 = setTimeout(() => {
-        if (hintDismissedRef.current) return
-        setShowExploreHint(true)
-        const t2 = setTimeout(() => {
-          setShowExploreHint(false)
-          if (!hintDismissedRef.current) cycle(20000)
-        }, 10000)
-        timeouts.push(t2)
-      }, initialDelay)
-      timeouts.push(t1)
-    }
-
-    cycle(5000)
-
-    return () => timeouts.forEach(clearTimeout)
-  }, [showUIState])
-
   const isDemoNightMode = false
 
   const handleHeroTextOpacityChange = useCallback((opacity: number) => {
@@ -260,6 +254,17 @@ export const HelsinkiViewer = ({
           setModelLoaded(true)
           setStatus('Helsinki 3D - 2km radius')
           onMapLoadingChange?.({ isLoaded: true, progress: 100 })
+        },
+        onLoadError: (err) => {
+          // Don't leave the user stuck on the loading screen: report "done" and continue without the map
+          const message = err instanceof Error ? err.message : String(err)
+          setStatus('Error: ' + message)
+          onMapLoadingChange?.({ isLoaded: true, progress: 100, failed: true })
+        },
+        onContextLost: () => {
+          // Mobile browsers reclaim WebGL contexts under memory pressure
+          setStatus('Error: WebGL context lost')
+          onMapLoadingChange?.({ isLoaded: true, progress: 100, failed: true })
         },
         staticMode,
         environmentColor,
@@ -297,6 +302,8 @@ export const HelsinkiViewer = ({
       const message = err instanceof Error ? err.message : String(err)
       setStatus('Error: ' + message)
       setLoading(false)
+      // Renderer creation can throw when WebGL is unavailable: let the page continue without the map
+      onMapLoadingChange?.({ isLoaded: true, progress: 100, failed: true })
     }
 
     // Cleanup
@@ -327,13 +334,6 @@ export const HelsinkiViewer = ({
     let lastMouseX = 0
     let lastMouseY = 0
 
-    const dismissHint = () => {
-      if (!hintDismissedRef.current) {
-        hintDismissedRef.current = true
-        setShowExploreHint(false)
-      }
-    }
-
     const handleMouseInteraction = (event: MouseEvent) => {
       if (event.type === 'mousemove') {
         if (event.clientX === lastMouseX && event.clientY === lastMouseY) {
@@ -341,8 +341,6 @@ export const HelsinkiViewer = ({
         }
         lastMouseX = event.clientX
         lastMouseY = event.clientY
-      } else {
-        dismissHint()
       }
 
       lastInteractionTime.current = Date.now()
@@ -354,7 +352,6 @@ export const HelsinkiViewer = ({
     }
 
     const handleTouchInteraction = () => {
-      dismissHint()
       lastInteractionTime.current = Date.now()
 
       if (!hasInteractedRef.current) {
@@ -364,7 +361,6 @@ export const HelsinkiViewer = ({
     }
 
     const handleWheelInteraction = () => {
-      dismissHint()
       lastInteractionTime.current = Date.now()
 
       if (!hasInteractedRef.current) {
@@ -452,59 +448,14 @@ export const HelsinkiViewer = ({
     return () => clearTimeout(failsafeTimer)
   }, [loading])
 
-  // Click-outside and touch handler for POI info box
-  useEffect(() => {
-    if (!selectedPOIInfo) return
-
-    const handleInteractionOutside = (event: MouseEvent | TouchEvent) => {
-      const target = event.target as HTMLElement
-
-      // Check if interaction is outside the info box
-      const isOutsideInfoBox = poiInfoBoxRef.current && !poiInfoBoxRef.current.contains(target)
-
-      // Check if interaction is on a POI button (allow POI clicks to handle themselves)
-      const isOnPOIButton = target.closest('.poi-item, .poi-fan-item, .poi-fan-lead, .poi-layer-item')
-
-      if (isOutsideInfoBox && !isOnPOIButton) {
-        setSelectedPOIInfo(null)
-      }
-    }
-
-    // Add listener after a short delay to prevent immediate closing
-    const timeoutId = setTimeout(() => {
-      document.addEventListener('mousedown', handleInteractionOutside)
-      document.addEventListener('touchstart', handleInteractionOutside)
-    }, 100)
-
-    return () => {
-      clearTimeout(timeoutId)
-      document.removeEventListener('mousedown', handleInteractionOutside)
-      document.removeEventListener('touchstart', handleInteractionOutside)
-    }
-  }, [selectedPOIInfo])
-
-  const handlePOISelect = (poi: PointOfInterest) => {
+  const handleFoundersHouseSelect = () => {
     if (sceneRef.current && (sceneRef.current as any).focusPOI) {
-      const poiKey = Object.entries(POINTS_OF_INTEREST).find(
-        ([_, poiObj]) => poiObj.id === poi.id
-      )?.[0]
+      setIsCameraFlying(true)
+      ;(sceneRef.current as any).focusPOI('FOUNDERS_HOUSE')
 
-      if (poiKey) {
-        setActivePOIKey(poiKey)
-        setIsCameraFlying(true)
-        ;(sceneRef.current as any).focusPOI(poiKey)
-
-        // Show info box for all POIs except Founders House
-        if (poiKey !== 'FOUNDERS_HOUSE') {
-          setSelectedPOIInfo(poi)
-        } else {
-          setSelectedPOIInfo(null)
-        }
-
-        setTimeout(() => {
-          setIsCameraFlying(false)
-        }, 3700)
-      }
+      setTimeout(() => {
+        setIsCameraFlying(false)
+      }, 3700)
     }
   }
 
@@ -518,9 +469,9 @@ export const HelsinkiViewer = ({
         <POILayer
           sceneRef={sceneRef}
           visible={scrollProgress >= 1}
-          activePOIKey={activePOIKey}
+          activePOIKey="FOUNDERS_HOUSE"
           isCameraFlying={isCameraFlying}
-          onPOISelect={handlePOISelect}
+          onPOISelect={handleFoundersHouseSelect}
         />
       </div>
 
@@ -530,8 +481,6 @@ export const HelsinkiViewer = ({
         hamburgerColor={isMenuOpen ? "#FFF8F2" : "#D82E11"}
         opacity={showNavBar && !isTransitionActive ? 1 : 0}
         onMenuChange={setIsMenuOpen}
-        audioRef={audioRef}
-        audio2Ref={audio2Ref}
       />
       <div
         className="ui-overlay"
@@ -547,8 +496,8 @@ export const HelsinkiViewer = ({
       <div
         className="hero-text-container"
         style={{
-          opacity: showHeroText ? heroTextOpacity : 0,
-          transition: 'opacity 0.4s ease-out',
+          opacity: isHeroFadingOut ? 0 : (showHeroText ? heroTextOpacity : 0),
+          transition: isHeroFadingOut ? 'opacity 1s ease-out' : 'opacity 0.4s ease-out',
           pointerEvents: 'none',
         }}
       >
@@ -635,21 +584,6 @@ export const HelsinkiViewer = ({
         </div>
       </div>
 
-      {showUIState && (
-        <motion.div 
-          className="poi-navigator-wrapper"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ 
-            delay: 0,
-            duration: 0.4,
-            ease: [0.22, 1, 0.36, 1]
-          }}
-        > 
-          <POINavigator onPOISelect={handlePOISelect} initialPOI="FOUNDERS_HOUSE" />
-        </motion.div>
-      )}
-
       {scrollProgress >= 1 && (
 
        <motion.div
@@ -665,35 +599,6 @@ export const HelsinkiViewer = ({
           <img src="/assets/icons/mapdragicon.svg" alt="Drag to explore" className="cursor-icon" />
         </motion.div>
       )}
-
-      <div
-        className="explore-hint"
-        style={{
-          position: 'fixed',
-          top: '5vh',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          opacity: showExploreHint ? 1 : 0,
-          transition: 'opacity 0.8s ease',
-          fontFamily: "'IBM Plex Sans', sans-serif",
-          fontWeight: 300,
-          color: '#797979',
-          fontSize: '0.8rem',
-          letterSpacing: '0em',
-          pointerEvents: 'none',
-          whiteSpace: 'nowrap',
-          zIndex: 100,
-        }}
-      >
-        Drag around to explore Finland's Startup Scene
-      </div>
-
-      <div ref={poiInfoBoxRef}>
-        <POIInfoBox
-          poi={selectedPOIInfo}
-          onClose={() => setSelectedPOIInfo(null)}
-        />
-      </div>
     </>
   )
 }

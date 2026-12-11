@@ -257,7 +257,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: grayscale(0.9) brightness(0.5);
+  filter: grayscale(0.9) brightness(0.3);
 }
 
 /* Static background image - no cycling */
@@ -845,91 +845,6 @@
   outline-offset: 4px;
 }
 
-/* Enter button for sound consent - centered below text */
-.enter-buttons-wrapper {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-  margin-top: 3rem;
-}
-
-.enter-button {
-  position: relative;
-  display: inline-block;
-  margin-top: 0;
-  padding: 0.75rem 2rem;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: rgba(255, 255, 255, 0.9);
-  font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 0.875rem;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  cursor: pointer;
-  text-transform: uppercase;
-  opacity: 0;
-  animation: fadeIn 600ms cubic-bezier(0.22, 1, 0.36, 1) 800ms forwards;
-  transition: all 250ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity, border-color;
-  backface-visibility: hidden;
-}
-
-.enter-button:hover {
-  border-color: rgba(255, 255, 255, 0.7);
-  color: rgba(255, 255, 255, 1);
-  transform: translateY(-2px) translateZ(0);
-}
-
-.enter-button:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.5);
-  outline-offset: 4px;
-}
-
-/* Sound toggle button next to enter button */
-.sound-toggle-button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0;
-  padding: 0.75rem;
-  width: 48px;
-  height: 48px;
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.9);
-  cursor: pointer;
-  opacity: 0;
-  animation: fadeIn 600ms cubic-bezier(0.22, 1, 0.36, 1) 800ms forwards;
-  transition: all 250ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
-  backface-visibility: hidden;
-}
-
-.sound-toggle-button:hover {
-  color: rgba(255, 255, 255, 1);
-  transform: translateY(-2px) translateZ(0);
-}
-
-.sound-toggle-button:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.5);
-  outline-offset: 4px;
-}
-
-.sound-toggle-button.muted {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.sound-toggle-button.muted:hover {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.sound-toggle-button svg {
-  width: 24px;
-  height: 24px;
-}
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -1028,16 +943,16 @@
     0% {
       top: 100vh;
       left: 50%;
-      width: 90vw;
+      width: 100vw;
       height: 100vh;
-      transform: translateX(-50%) scale(0.95);
+      transform: translateX(-50%) scaleX(0.9);
     }
     100% {
       top: 65vh;
       left: 50%;
-      width: 90vw;
+      width: 100vw;
       height: 100vh;
-      transform: translateX(-50%) scale(1);
+      transform: translateX(-50%) scaleX(0.9);
     }
   }
 
@@ -1050,16 +965,16 @@
     0% {
       top: 65vh;
       left: 50%;
-      width: 90vw;
+      width: 100vw;
       height: 100vh;
-      transform: translateX(-50%);
+      transform: translateX(-50%) scaleX(0.9);
     }
     100% {
       top: 0;
-      left: 0;
+      left: 50%;
       width: 100vw;
       height: 100vh;
-      transform: none;
+      transform: translateX(-50%) scaleX(1);
     }
   }
 }

@@ -2,15 +2,14 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { motion, useScroll, useTransform, useSpring, MotionValue, useInView } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
 import ParallaxMotion from '../../effects/ParallaxMotion.tsx';
 import '../styles/FlyThroughHero.css';
 import '../styles/FlyThroughHeroMobile.css';
 import { QuoteCard } from '../sections/quotes/QuoteCard.tsx';
 import { Button } from '../../components/ui';
 import { NavBar } from '../../components/layout';
-import GridDistortion from '../../effects/GridDistortion.tsx';
 import { homeContent } from '../home-content';
+import { useTransition } from '../../components/transitions/TransitionContext';
 
 // =============================================================================
 // CONFIGURATION
@@ -23,6 +22,9 @@ const CONFIG = {
   
   // Scroll distance (multiplier of viewport height)
   scrollDistance: 3,
+  // Phones/tablets: all hero animations are driven by scroll progress, so a shorter
+  // distance plays the same animation over less swiping (1.5 = half the desktop length)
+  scrollDistanceMobile: 1.5,
   
   // Text content - now pulled from homeContent
   heroText: [
@@ -32,6 +34,13 @@ const CONFIG = {
     homeContent.hero.line4,
   ],
 };
+
+// Phones/tablets/touch: animated CSS blur and backdrop-filter must be re-rasterised every scroll
+// frame on huge, scaled layers, which drops mobile to ~30fps. Skip them there (opacity/transform
+// still animate on the GPU compositor). Desktop keeps the full effect.
+const isLiteFx = (): boolean =>
+  typeof window !== 'undefined' &&
+  (window.innerWidth < 1024 || (window.matchMedia?.('(pointer: coarse)').matches ?? false));
 
 // Element positions: x/y are percentages from center, z affects speed (0=fast, 1=slow)
 // Additional layer: smaller, more transparent decorative blocks
@@ -49,8 +58,8 @@ const FAINT_BLOCKS = [
 const ELEMENTS = [
   // Images - all square (1:1 aspect ratio), with optional parallax variance
   { id: 'img-1', type: 'image', src: '/assets/images/events/LoadInImage-min.webp', x: -38, y: 8, z: 0.3, w: 220, h: 220, speedX: 40, speedY: 10 },
-  { id: 'img-2', type: 'image', src: '/assets/images/membership/join-process.webp', x: -18, y: -30, z: 0.5, w: 180, h: 180, speedX: 10, speedY: 30 },
-  { id: 'img-3', type: 'image', src: '/assets/images/events/FH_people1.webp', x: 18, y: -34, z: 0.4, w: 210, h: 210 },
+  { id: 'img-2', type: 'image', src: '/assets/images/events/join-process.webp', x: -18, y: -30, z: 0.5, w: 180, h: 180, speedX: 10, speedY: 30 },
+  { id: 'img-3', type: 'image', src: '/assets/images/membership/FH_people1.webp', x: 18, y: -34, z: 0.4, w: 210, h: 210 },
   { id: 'img-4', type: 'image', src: '/assets/images/events/Wave x Maki Photo.webp', x: 35, y: 15, z: 0.6, w: 280, h: 280, speedX: 30, speedY: 5 },
   { id: 'img-5', type: 'image', src: '/assets/images/events/Wave x Maki Photo (2).webp', x: 3, y: 30, z: 0.35, w: 220, h: 220 },
   { id: 'img-6', type: 'image', src: '/assets/images/events/FH_zechen.webp', x: -22, y: 40, z: 0.55, w: 200, h: 200, speedX: 15, speedY: 15 },
@@ -127,17 +136,19 @@ function FloatingElement({ type, src, x, y, z, w, h, scrollYProgress, faint = fa
     [1, 1, 0.6, 0]
   );
 
-  // Blur in sync with opacity
+  // Blur in sync with opacity - reduced for mobile performance
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const liteFx = isLiteFx();
   const blur = useTransform(
     scrollYProgress,
     [0, 0.36, 0.54, 0.68],
-    [0, 0, 4, 10]
+    isMobile ? [0, 0, 2, 4] : [0, 0, 4, 10]
   );
+  const blurFilter = useTransform(blur, (v) => `blur(${v}px)`);
 
   const spread = positionSpread ?? 1;
-  
+
   // Mobile-specific adjustment for img-1
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   const adjustedX = (id === 'img-1' && isMobile) ? x - 10 : x;
   
   return (
@@ -150,11 +161,11 @@ function FloatingElement({ type, src, x, y, z, w, h, scrollYProgress, faint = fa
         y: yDrift,
         scale,
         opacity: faint ? 0.3 : opacity,
-        filter: useTransform(blur, (v) => `blur(${v}px)`),
+        ...(liteFx ? {} : { filter: blurFilter }),
         zIndex: Math.round(z * 10),
         translateX: '-50%',
         translateY: '-50%',
-        willChange: 'transform, opacity, filter',
+        willChange: liteFx ? 'transform, opacity' : 'transform, opacity, filter',
       }}
     >
       {type === 'image' ? (
@@ -202,9 +213,12 @@ function FloatingElement({ type, src, x, y, z, w, h, scrollYProgress, faint = fa
 function HeroText({ scrollYProgress }: { scrollYProgress: MotionValue<number> }) {
   // Move slower: less y movement
   const scale = useTransform(scrollYProgress, [0, 0.4, 0.8], [1, 1.15, 1.5]);
-  // Fade and blur out later
+  // Fade and blur out later - reduced blur for mobile performance
   const opacity = useTransform(scrollYProgress, [0, 0.7, 0.92], [1, 1, 0]);
-  const blur = useTransform(scrollYProgress, [0, 0.7, 0.92], [0, 0, 40]);
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const blur = useTransform(scrollYProgress, [0, 0.7, 0.92], isMobile ? [0, 0, 8] : [0, 0, 40]);
+  const blurFilter = useTransform(blur, (v) => `blur(${v}px)`);
+  const liteFx = isLiteFx();
   const y = useTransform(scrollYProgress, [0, 1], [0, -32]);
 
   return (
@@ -221,8 +235,8 @@ function HeroText({ scrollYProgress }: { scrollYProgress: MotionValue<number> })
         scale,
         opacity,
         y,
-        filter: useTransform(blur, (v) => `blur(${v}px)`),
-        willChange: 'transform, opacity, filter',
+        ...(liteFx ? {} : { filter: blurFilter }),
+        willChange: liteFx ? 'transform, opacity' : 'transform, opacity, filter',
       }}
     >
       <h1
@@ -251,11 +265,425 @@ function HeroText({ scrollYProgress }: { scrollYProgress: MotionValue<number> })
 }
 
 // =============================================================================
+// DESKTOP-ONLY COMPONENTS (not rendered on mobile — hooks inside don't run)
+// =============================================================================
+
+function AmbitiousMap({ scroll }: { scroll: MotionValue<number> }) {
+  const ambitiousMap = useTransform(scroll, [0, 1], [-200, 400]);
+  const ambitiousRotateXRaw = useTransform(scroll, [0, 0.7, 1], [0, 60, 60]);
+  const ambitiousRotateYRaw = useTransform(scroll, [0, 0.9, 1], [0, -10, -10]);
+  const ambitiousRotateZRaw = useTransform(scroll, [0, 0.5, 1], [0, 0, 50]);
+  const ambitiousRotateX = useSpring(ambitiousRotateXRaw, { stiffness: 90, damping: 20 });
+  const ambitiousRotateY = useSpring(ambitiousRotateYRaw, { stiffness: 35, damping: 20 });
+  const ambitiousRotateZ = useSpring(ambitiousRotateZRaw, { stiffness: 35, damping: 20 });
+  return (
+    <div className="ambitious-map">
+      <motion.div className="content-img-container"
+        style={{ y: ambitiousMap, rotateX: ambitiousRotateX, rotateY: ambitiousRotateY, rotateZ: ambitiousRotateZ }}
+      >
+        <div className="img-container-fade">
+          <div className="img-gradient-left" />
+          <div className="img-gradient-right" />
+          <div className="img-gradient-top" />
+          <div className="img-gradient-bottom" />
+        </div>
+        <div style={{ mixBlendMode: "multiply" }}>
+          <ParallaxMotion background="#2B0906" speedX={16} speedY={16} easing={[0.17, 0.67, 0.3, 0.99]}>
+            <motion.img
+              className="section-5-map-img"
+              src="/assets/models/birdseyemaps.webp"
+              alt="2D Map"
+              style={{ mixBlendMode: "multiply", width: "100%", height: "auto" }}
+              animate={{}}
+              transition={{ duration: 0.6, ease: [0.17, 0.67, 0.3, 0.99] }}
+            />
+          </ParallaxMotion>
+        </div>
+        <ParallaxMotion speedX={16} speedY={16} easing={[0.17, 0.67, 0.3, 0.99]}>
+          <motion.img
+            className="section-5-map-img"
+            src="/assets/models/radar.webp"
+            alt="2D Map Pin"
+            style={{ width: "100%", height: "auto", top: "0%" }}
+            animate={{}}
+            transition={{ duration: 0.6, ease: [0.17, 0.67, 0.3, 0.99] }}
+          />
+        </ParallaxMotion>
+      </motion.div>
+    </div>
+  );
+}
+
+function SahkotaloBuilding({ scroll }: { scroll: MotionValue<number> }) {
+  const nextgenBuilding = useTransform(scroll, [0, 1], [-200, 400]);
+  return (
+    <motion.div className="part-sahkotalo-image" style={{ y: nextgenBuilding }}>
+      <div className="sahkotalo-img-parallax">
+        <ParallaxMotion speedX={32} speedY={32} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+          <img
+            src="/assets/images/values/sahkotalo.webp"
+            alt="Sähkötalo"
+            className="sahkotalo-img"
+          />
+        </ParallaxMotion>
+      </div>
+    </motion.div>
+  );
+}
+
+// =============================================================================
+// SCROLL SECTION COMPONENT (extracted from IIFE to fix React hooks lifecycle)
+// =============================================================================
+
+const SCROLL_SPRING_CONFIG = { stiffness: 100, damping: 20, mass: 0.1 };
+
+interface ScrollSectionProps {
+  isMobileView: boolean;
+}
+
+function ScrollSection({ isMobileView }: ScrollSectionProps) {
+  const scrollSectionRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(scrollSectionRef, { amount: 0.05 });
+
+  //---------- LOCALIZED PARALLAX Y MOVEMENT FOR OBSESSIVE IMAGE ----------//
+  const obsessiveSectionRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: obsessiveScroll } = useScroll({
+    target: obsessiveSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const obsessedImg = useTransform(obsessiveScroll, [0, 1], [-150, 100]);
+  const obsessedImgContent = useTransform(obsessiveScroll, [0, 1], [-100, 50]);
+  const obsessedText = useTransform(obsessiveScroll, [0, 1], [250, -250]);
+
+  //---------- LOCALIZED PARALLAX Y MOVEMENT FOR AMBITIOUS IMAGE ----------//
+  const ambitiousSectionRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: ambitiousScroll } = useScroll({
+    target: ambitiousSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const ambitiousImg = useTransform(ambitiousScroll, [0, 1], [-150, 100]);
+  const ambitiousImgContent = useTransform(ambitiousScroll, [0, 1], [-100, 50]);
+  const ambitiousText = useTransform(ambitiousScroll, [0, 1], [250, -250]);
+
+  //---------- LOCALIZED PARALLAX Y MOVEMENT FOR NEXTGEN IMAGE ----------//
+  const nextgenSectionRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: nextgenScroll } = useScroll({
+    target: nextgenSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const nextgenImg = useTransform(nextgenScroll, [0, 1], [-150, 100]);
+  const nextgenImgContent = useTransform(nextgenScroll, [0, 1], [-100, 50]);
+  const nextgenText = useTransform(nextgenScroll, [0, 1], [250, -250]);
+
+  //---------- LOCALIZED PARALLAX Y MOVEMENT FOR BUILDERS IMAGE ----------//
+  const buildersSectionRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: buildersScroll } = useScroll({
+    target: buildersSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const buildersImg = useTransform(buildersScroll, [0, 1], [-150, 100]);
+  const buildersImgContent = useTransform(buildersScroll, [0, 1], [-100, 50]);
+  const buildersText = useTransform(buildersScroll, [0, 1], [250, -250]);
+
+  //---------- SCROLL SECTION ENTRY / EXIT ----------//
+  const { scrollYProgress: scrollSectionScroll } = useScroll({
+    target: scrollSectionRef,
+    offset: ['start end', 'end start'],
+  });
+
+  const slowDownY = useTransform(scrollSectionScroll, [0, 0.87, 1], [0, 0, 400]);
+  const slowDownBlur = useTransform(scrollSectionScroll, [0, 0.86, 1], [0, 0, 8]);
+  const slowDownRotateX = useTransform(scrollSectionScroll, [0, 0.86, 1], [0, 0, -10]);
+  const slowDownFilter = useTransform(slowDownBlur, (v) => `blur(${v}px)`);
+  // Blurring the whole (page-tall) scroll section each frame is very expensive on phones
+  const liteFx = isLiteFx();
+
+  const scrollSectionScaleRaw = useTransform(scrollSectionScroll, [0, 0.15], [0.8, 1]);
+  const scrollSectionTiltRaw = useTransform(scrollSectionScroll, [0, 0.15], [-40, 0]);
+  const scrollSectionSkewRaw = useTransform(scrollSectionScroll, [0, 0.15], [10, 0]);
+  const scrollSectionScale = useSpring(scrollSectionScaleRaw, SCROLL_SPRING_CONFIG);
+  const scrollSectionTilt = useSpring(scrollSectionTiltRaw, SCROLL_SPRING_CONFIG);
+  const scrollSectionSkew = useSpring(scrollSectionSkewRaw, SCROLL_SPRING_CONFIG);
+
+  return (
+    <motion.div
+      className="scroll-section"
+      ref={scrollSectionRef}
+      style={{
+        y: slowDownY,
+        rotateX: slowDownRotateX,
+        ...(liteFx ? {} : { filter: slowDownFilter }),
+        position: 'relative',
+        zIndex: 1
+      }}
+    >
+      <motion.div
+        className="section-content-wrapper"
+        style={{
+          scale: scrollSectionScale,
+          rotateX: scrollSectionTilt,
+          skewY: scrollSectionSkew,
+          transformOrigin: 'center bottom',
+          perspective: 1200,
+          zIndex: 2,
+        }}>
+
+        {/*------------------- OBSESSIVE ------------------*/}
+        <div className="part part-obsessive" ref={obsessiveSectionRef}>
+          <motion.div
+            className="bg-shape"
+            style={{ y: obsessedImg }}
+            initial={{ scale: 1.2 }}
+            animate={{ scale: inView ? 1 : 1.2 }}
+            transition={{ type: 'spring', stiffness: 150, damping: 24 }}
+          />
+          <div className="part-img-wrapper">
+            <motion.div className="part-img-squares" style={{ y: obsessedImgContent }}>
+                <ParallaxMotion speedX={24} speedY={24} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div className="square-1"></div>
+                </ParallaxMotion>
+                <ParallaxMotion speedX={35} speedY={35} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div className="square-2"></div>
+                </ParallaxMotion>
+            </motion.div>
+            <motion.div className="part-img-text" style={{ y: obsessedImgContent }}>
+                <ParallaxMotion speedX={isMobileView ? 0 : 10} speedY={isMobileView ? 0 : 10} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div style={{ position: 'relative', display: 'inline-block', overflow: 'hidden' }}>
+                      <p style={{ position: 'relative', zIndex: 0 }}>
+                        For those who outwork and outthink the rest.
+                      </p>
+                      <motion.div
+                        initial={{ translateY: "0%" }}
+                        whileInView={{ translateY: "100%" }}
+                        transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                        viewport={{ once: true, amount: 0.5 }}
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          left: 0,
+                          width: "100%",
+                          height: "100%",
+                          backgroundColor: "#D82E11",
+                          zIndex: 1
+                        }}
+                      />
+                    </div>
+                </ParallaxMotion>
+            </motion.div>
+            <div className='part-img'>
+              <ParallaxMotion speedX={8} speedY={8} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
+                <motion.img
+                  src="/assets/images/values/obsessive_2.webp"
+                  alt="Founders House Obsessive Part"
+                  style={{ y: obsessedImg, scale: 1.1 }}
+                />
+              </ParallaxMotion>
+            </div>
+          </div>
+          <motion.div className="part-img-title" style={{ y: obsessedText }}>
+            <ParallaxMotion speedX={24} speedY={24} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
+                <h3>{homeContent.values.obsessive.title}</h3>
+            </ParallaxMotion>
+          </motion.div>
+        </div>
+
+
+        {/*------------------- AMBITIOUS ------------------*/}
+        <div className="part part-ambitious" ref={ambitiousSectionRef}>
+          <motion.div
+            className="bg-shape"
+            style={{  }}
+            initial={{ scale: 1.2 }}
+            animate={{ scale: inView ? 1 : 1.2 }}
+            transition={{ type: 'spring', stiffness: 150, damping: 44 }}
+          />
+
+          <div className="part-img-wrapper">
+            <motion.div className="part-img-squares" style={{ y: ambitiousImgContent }}>
+                <ParallaxMotion speedX={24} speedY={24} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div className="square-1"></div>
+                </ParallaxMotion>
+                <ParallaxMotion speedX={35} speedY={35} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div className="square-2"></div>
+                </ParallaxMotion>
+            </motion.div>
+            <motion.div className="part-img-text" style={{ y: ambitiousImgContent }}>
+                <ParallaxMotion speedX={isMobileView ? 0 : 10} speedY={isMobileView ? 0 : 10} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div style={{ position: 'relative', display: 'inline-block', overflow: 'hidden' }}>
+                      <p style={{ position: 'relative', zIndex: 0 }}>
+                        {homeContent.values.ambitious.description}
+                      </p>
+                      <motion.div
+                        initial={{ translateY: "0%" }}
+                        whileInView={{ translateY: "100%" }}
+                        transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                        viewport={{ once: true, amount: 0.5 }}
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          left: 0,
+                          width: "100%",
+                          height: "100%",
+                          backgroundColor: "#D82E11",
+                          zIndex: 1
+                        }}
+                      />
+                    </div>
+                </ParallaxMotion>
+            </motion.div>
+            <div className='part-img'>
+              <ParallaxMotion speedX={8} speedY={8} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
+                <motion.img
+                  src="/assets/images/values/ambitious_2.webp"
+                  alt="Founders House Ambitious Part"
+                  style={{ y: ambitiousImg, scale: 1.1 }}
+                />
+              </ParallaxMotion>
+            </div>
+          </div>
+
+          <motion.div className="part-img-title" style={{ y: ambitiousText }}>
+            <ParallaxMotion speedX={24} speedY={24} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
+                <h3>{homeContent.values.ambitious.title}</h3>
+            </ParallaxMotion>
+          </motion.div>
+
+          {!isMobileView && <AmbitiousMap scroll={ambitiousScroll} />}
+        </div>
+
+
+        {/*------------------- NEXTGEN ------------------*/}
+        <div className="part part-nextgen" ref={nextgenSectionRef} style={{flex: 1, position: 'relative'}}>
+          <motion.div
+            className="bg-shape"
+            style={{  }}
+            initial={{ scale: 1.2 }}
+            animate={{ scale: inView ? 1 : 1.2 }}
+            transition={{ type: 'spring', stiffness: 150, damping: 44 }}
+          />
+
+          <div className="part-img-wrapper">
+            <motion.div className="part-img-squares" style={{ y: nextgenImgContent }}>
+                <ParallaxMotion speedX={24} speedY={24} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div className="square-1"></div>
+                </ParallaxMotion>
+                <ParallaxMotion speedX={35} speedY={35} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div className="square-2"></div>
+                </ParallaxMotion>
+            </motion.div>
+            <motion.div className="part-img-text" style={{ y: nextgenImgContent }}>
+                <ParallaxMotion speedX={isMobileView ? 0 : 10} speedY={isMobileView ? 0 : 10} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div style={{ position: 'relative', display: 'inline-block', overflow: 'hidden' }}>
+                      <p style={{ position: 'relative', zIndex: 0 }}>
+                        {homeContent.values.nextgen.description}
+                      </p>
+                      <motion.div
+                        initial={{ translateY: "0%" }}
+                        whileInView={{ translateY: "100%" }}
+                        transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                        viewport={{ once: true, amount: 0.5 }}
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          left: 0,
+                          width: "100%",
+                          height: "100%",
+                          backgroundColor: "#D82E11",
+                          zIndex: 1
+                        }}
+                      />
+                    </div>
+                </ParallaxMotion>
+            </motion.div>
+            <div className='part-img'>
+              <ParallaxMotion speedX={8} speedY={8} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
+                <motion.img
+                  src="/assets/images/values/nextgen.webp"
+                  alt="Founders House NextGen Part"
+                  style={{ y: nextgenImg, scale: 1.1 }}
+                />
+              </ParallaxMotion>
+            </div>
+          </div>
+
+          <motion.div className="part-img-title" style={{ y: nextgenText }}>
+            <ParallaxMotion speedX={24} speedY={24} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
+                <h3>{homeContent.values.nextgen.title}</h3>
+            </ParallaxMotion>
+          </motion.div>
+        </div>
+        {!isMobileView && <SahkotaloBuilding scroll={nextgenScroll} />}
+
+
+        {/*------------------- BUILDERS ------------------*/}
+        <div className="part part-builders" ref={buildersSectionRef}>
+          <motion.div
+            className="bg-shape"
+            style={{ y: buildersImg }}
+            initial={{ scale: 1.2 }}
+            animate={{ scale: inView ? 1 : 1.2 }}
+            transition={{ type: 'spring', stiffness: 150, damping: 44 }}
+          />
+          <div className="part-img-wrapper">
+            <motion.div className="part-img-squares" style={{ y: buildersImgContent }}>
+                <ParallaxMotion speedX={24} speedY={24} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div className="square-1"></div>
+                </ParallaxMotion>
+                <ParallaxMotion speedX={35} speedY={35} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div className="square-2"></div>
+                </ParallaxMotion>
+            </motion.div>
+            <motion.div className="part-img-text" style={{ y: buildersImgContent }}>
+                <ParallaxMotion speedX={isMobileView ? 0 : 10} speedY={isMobileView ? 0 : 10} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
+                    <div style={{ position: 'relative', display: 'inline-block', overflow: 'hidden' }}>
+                      <p style={{ position: 'relative', zIndex: 0 }}>
+                        {homeContent.values.builders.description}
+                      </p>
+                      <motion.div
+                        initial={{ translateY: "0%" }}
+                        whileInView={{ translateY: "100%" }}
+                        transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                        viewport={{ once: true, amount: 0.5 }}
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          left: 0,
+                          width: "100%",
+                          height: "100%",
+                          backgroundColor: "#D82E11",
+                          zIndex: 1
+                        }}
+                      />
+                    </div>
+                </ParallaxMotion>
+            </motion.div>
+            <div className='part-img'>
+              <ParallaxMotion speedX={8} speedY={8} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
+                <motion.img
+                  src="/assets/images/values/builders.webp"
+                  alt="Founders House Builders Part"
+                  style={{ y: buildersImg, scale: 1.1 }}
+                />
+              </ParallaxMotion>
+            </div>
+          </div>
+          <motion.div className="part-img-title" style={{ y: buildersText }}>
+            <ParallaxMotion speedX={24} speedY={24} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
+                <h3>{homeContent.values.builders.title}</h3>
+            </ParallaxMotion>
+          </motion.div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// =============================================================================
 // MAIN COMPONENT
 // =============================================================================
 
-export function FlyThroughHero({ audioRef, audio2Ref }: { audioRef?: React.MutableRefObject<HTMLAudioElement | null>, audio2Ref?: React.MutableRefObject<HTMLAudioElement | null> }) { 
-  const navigate = useNavigate();
+export function FlyThroughHero() {
+  const { navigateWithTransition } = useTransition();
   const [showNavBar, setShowNavBar] = useState(false);
 
   useEffect(() => {
@@ -296,60 +724,6 @@ export function FlyThroughHero({ audioRef, audio2Ref }: { audioRef?: React.Mutab
     return () => window.removeEventListener('resize', handleResize);
   }, []);
   
-  // ------------------------------------------------------------------------
-  // SCROLL SECTION ANIMATION REFS & HOOKS (must be top-level for hooks)
-  // ------------------------------------------------------------------------
-  const scrollSectionRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(scrollSectionRef, { amount: 0.05 });
-    //---------- LOCALIZED PARALLAX Y MOVEMENT FOR OBSESSIVE IMAGE ----------//
-    const obsessiveSectionRef = useRef<HTMLDivElement>(null);
-    const { scrollYProgress: obsessiveScroll } = useScroll({
-    target: obsessiveSectionRef,
-    offset: ['start end', 'end start'],
-    });
-    const obsessedImg = useTransform(obsessiveScroll, [0, 1], [-150, 100]);
-    const obsessedImgContent = useTransform(obsessiveScroll, [0, 1], [-100, 50]);
-    const obsessedText = useTransform(obsessiveScroll, [0, 1], [250, -250]);
-    
-    //---------- LOCALIZED PARALLAX Y MOVEMENT FOR AMBITIOUS IMAGE ----------//
-    const ambitiousSectionRef = useRef<HTMLDivElement>(null);
-    const { scrollYProgress: ambitiousScroll } = useScroll({
-      target: ambitiousSectionRef,
-      offset: ['start end', 'end start'],
-    });
-    const ambitiousImg = useTransform(ambitiousScroll, [0, 1], [-150, 100]);
-    const ambitiousImgContent = useTransform(ambitiousScroll, [0, 1], [-100, 50]);
-    const ambitiousText = useTransform(ambitiousScroll, [0, 1], [250, -250]);
-    const ambitiousMap = useTransform(ambitiousScroll, [0, 1], [-200, 400]);
-    // Scroll-based rotation for content-img-container
-    const ambitiousRotateXRaw = useTransform(ambitiousScroll, [0, 0.7, 1], [0, 60, 60]);
-    const ambitiousRotateYRaw = useTransform(ambitiousScroll, [0, 0.9, 1], [0, -10, -10]);
-    const ambitiousRotateZRaw = useTransform(ambitiousScroll, [0, 0.5, 1], [0, 0, 50]);
-    const ambitiousRotateX = useSpring(ambitiousRotateXRaw, { stiffness: 90, damping: 20 });
-    const ambitiousRotateY = useSpring(ambitiousRotateYRaw, { stiffness: 35, damping: 20 });
-    const ambitiousRotateZ = useSpring(ambitiousRotateZRaw, { stiffness: 35, damping: 20 });
-
-    //---------- LOCALIZED PARALLAX Y MOVEMENT FOR NEXTGEN IMAGE ----------//
-    const nextgenSectionRef = useRef<HTMLDivElement>(null);
-    const { scrollYProgress: nextgenScroll } = useScroll({
-    target: nextgenSectionRef,
-    offset: ['start end', 'end start'],
-    });
-    const nextgenImg = useTransform(nextgenScroll, [0, 1], [-150, 100]);
-    const nextgenImgContent = useTransform(nextgenScroll, [0, 1], [-100, 50]);
-    const nextgenText = useTransform(nextgenScroll, [0, 1], [250, -250]);
-    const nextgenBuilding = useTransform(nextgenScroll, [0, 1], [-200, 400]);
-
-    //---------- LOCALIZED PARALLAX Y MOVEMENT FOR BUILDERS IMAGE ----------//
-    const buildersSectionRef = useRef<HTMLDivElement>(null);
-    const { scrollYProgress: buildersScroll } = useScroll({
-    target: buildersSectionRef,
-    offset: ['start end', 'end start'],
-    });
-    const buildersImg = useTransform(buildersScroll, [0, 1], [-150, 100]);
-    const buildersImgContent = useTransform(buildersScroll, [0, 1], [-100, 50]);
-    const buildersText = useTransform(buildersScroll, [0, 1], [250, -250]);
-
     const containerRef = useRef<HTMLDivElement>(null);
 
     // Set up scroll tracking for fade-out
@@ -385,7 +759,7 @@ export function FlyThroughHero({ audioRef, audio2Ref }: { audioRef?: React.Mutab
     
 return (
     <>
-        <NavBar logoColor="dark" hamburgerColor="#FFF8F2" streakColor="rgba(216, 46, 17, 1)" opacity={showNavBar ? 1 : 0} audioRef={audioRef} audio2Ref={audio2Ref} />
+        <NavBar logoColor="dark" hamburgerColor="#FFF8F2" streakColor="rgba(216, 46, 17, 1)" opacity={showNavBar ? 1 : 0} />
         
         {/* Fixed hero viewport, fades out at end, fades back in if user scrolls up */}
         <motion.div
@@ -468,8 +842,22 @@ return (
                 positionSpread={positionSpread}
                 />
             ))}
-            <HeroText scrollYProgress={scrollYProgress} />
             </div>
+            {/* Mobile blur veil — outside 3D perspective container to avoid backdrop-filter plane artifact */}
+            {/* Reduced from 14px to 3px on mobile for performance (desktop doesn't render this element) */}
+            {isMobileView && (
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: 15,
+                  // No backdrop-filter: it re-blurs everything beneath it on every scroll frame.
+                  background: 'rgba(80, 10, 12, 0.6)',
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
+            <HeroText scrollYProgress={scrollYProgress} />
         </motion.div>
 
         {/* Scroll container for animation progress only */}
@@ -478,7 +866,7 @@ return (
             style={{
             position: 'relative',
             backgroundColor: '#590D0F',
-            height: `${CONFIG.scrollDistance * 100}vh`,
+            height: `${(isMobileView ? CONFIG.scrollDistanceMobile : CONFIG.scrollDistance) * 100}vh`,
             touchAction: 'pan-y',
             }}
         />
@@ -532,376 +920,7 @@ return (
         {/* ------------------------------------------------------------------------ */}
         {/* SCROLL SECTION */}
         {/* ------------------------------------------------------------------------ */}
-        {/* Add scroll-based entry animation to scroll-section */}
-        {(() => {
-          const { scrollYProgress: scrollSectionScroll } = useScroll({
-            target: scrollSectionRef,
-            offset: ['start end', 'end start'],
-          });
-          
-          // Slow down scroll-section as it exits - positive Y holds it back from scrolling up
-          const slowDownY = useTransform(
-            scrollSectionScroll, 
-            [0, 0.87, 1], 
-            [0, 0, 400]
-          );
-          
-          // Add blur as it slows down
-          const slowDownBlur = useTransform(
-            scrollSectionScroll,
-            [0, 0.86, 1],
-            [0, 0, 8]
-          );
-          
-          // Add rotateX as it slows down
-          const slowDownRotateX = useTransform(
-            scrollSectionScroll,
-            [0, 0.86, 1],
-            [0, 0, -10]
-          );
-          
-          const scrollSectionScaleRaw = useTransform(scrollSectionScroll, [0, 0.15], [0.8, 1]);
-          const scrollSectionTiltRaw = useTransform(scrollSectionScroll, [0, 0.15], [-40, 0]);
-          const scrollSectionSkewRaw = useTransform(scrollSectionScroll, [0, 0.15], [10, 0]);
-          const scrollSectionScale = useSpring(scrollSectionScaleRaw, springConfig);
-          const scrollSectionTilt = useSpring(scrollSectionTiltRaw, springConfig);
-          const scrollSectionSkew = useSpring(scrollSectionSkewRaw, springConfig);
-          return (
-            <motion.div 
-              className="scroll-section" 
-              ref={scrollSectionRef} 
-              style={{ 
-                y: slowDownY, 
-                rotateX: slowDownRotateX,
-                filter: useTransform(slowDownBlur, (v) => `blur(${v}px)`),
-                position: 'relative', 
-                zIndex: 1 
-              }}
-            >
-              <motion.div
-                className="section-content-wrapper"
-                style={{
-                  scale: scrollSectionScale,
-                  rotateX: scrollSectionTilt,
-                  skewY: scrollSectionSkew,
-                  transformOrigin: 'center bottom',
-                  perspective: 1200,
-                  zIndex: 2,
-                }}>
-
-                {/*------------------- OBSESSIVE ------------------*/}
-                <div className="part part-obsessive" ref={obsessiveSectionRef}>
-                  <motion.div 
-                    className="bg-shape" 
-                    style={{ y: obsessedImg }}
-                    initial={{ scale: 1.2 }}
-                    animate={{ scale: inView ? 1 : 1.2 }}
-                    transition={{ type: 'spring', stiffness: 150, damping: 24 }}
-                  />
-                  <div className="part-img-wrapper">
-                    <motion.div className="part-img-squares" style={{ y: obsessedImgContent }}>
-                        <ParallaxMotion speedX={24} speedY={24} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <div className="square-1"></div>
-                        </ParallaxMotion>
-                        <ParallaxMotion speedX={35} speedY={35} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <div className="square-2"></div>
-                        </ParallaxMotion>
-                    </motion.div>
-                    <motion.div className="part-img-text" style={{ y: obsessedImgContent }}>
-                        <ParallaxMotion speedX={isMobileView ? 0 : 10} speedY={isMobileView ? 0 : 10} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <div style={{ position: 'relative', display: 'inline-block', overflow: 'hidden' }}>
-                              <p style={{ position: 'relative', zIndex: 0 }}>
-                                For those who outwork and outthink the rest.
-                              </p>
-                              <motion.div
-                                initial={{ translateY: "0%" }}
-                                whileInView={{ translateY: "100%" }}
-                                transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                                viewport={{ once: true, amount: 0.5 }}
-                                style={{
-                                  position: "absolute",
-                                  top: 0,
-                                  left: 0,
-                                  width: "100%",
-                                  height: "100%",
-                                  backgroundColor: "#D82E11",
-                                  zIndex: 1
-                                }}
-                              />
-                            </div>
-                        </ParallaxMotion>
-                    </motion.div>
-                    <div className='part-img'>
-                      <ParallaxMotion speedX={8} speedY={8} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
-                        <motion.img
-                          src="/assets/images/values/obsessive_2.webp" 
-                          alt="Founders House Obsessive Part" 
-                          style={{ y: obsessedImg, scale: 1.1 }}
-                        />
-                        
-                        {/*
-                        <motion.div style={{ y: obsessedImg, scale: 1.1 }}>   
-                          <GridDistortion
-                            imageSrc="/assets/images/values/obsessive_2.webp" 
-                            grid={20}
-                            mouse={0.25}
-                            strength={0.01}
-                            relaxation={0.95}
-                            className="team-distortion-img"
-                          />
-                        </motion.div>
-                        */}
-                      </ParallaxMotion>
-                    </div>
-                  </div>
-                  <motion.div className="part-img-title" style={{ y: obsessedText }}>
-                    <ParallaxMotion speedX={24} speedY={24} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
-                        <h3>{homeContent.values.obsessive.title}</h3>
-                    </ParallaxMotion>
-                  </motion.div>
-                </div>
-
-
-                {/*------------------- AMBITIOUS ------------------*/}
-                <div className="part part-ambitious" ref={ambitiousSectionRef}>
-                  <motion.div 
-                    className="bg-shape" 
-                    style={{  }}
-                    initial={{ scale: 1.2 }}
-                    animate={{ scale: inView ? 1 : 1.2 }}
-                    transition={{ type: 'spring', stiffness: 150, damping: 44 }}
-                  />
-
-                  <div className="part-img-wrapper">
-                    <motion.div className="part-img-squares" style={{ y: ambitiousImgContent }}>
-                        <ParallaxMotion speedX={24} speedY={24} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <div className="square-1"></div>
-                        </ParallaxMotion>
-                        <ParallaxMotion speedX={35} speedY={35} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <div className="square-2"></div>
-                        </ParallaxMotion>
-                    </motion.div>
-                    <motion.div className="part-img-text" style={{ y: ambitiousImgContent }}>
-                        <ParallaxMotion speedX={isMobileView ? 0 : 10} speedY={isMobileView ? 0 : 10} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <div style={{ position: 'relative', display: 'inline-block', overflow: 'hidden' }}>
-                              <p style={{ position: 'relative', zIndex: 0 }}>
-                                {homeContent.values.ambitious.description}
-                              </p>
-                              <motion.div
-                                initial={{ translateY: "0%" }}
-                                whileInView={{ translateY: "100%" }}
-                                transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                                viewport={{ once: true, amount: 0.5 }}
-                                style={{
-                                  position: "absolute",
-                                  top: 0,
-                                  left: 0,
-                                  width: "100%",
-                                  height: "100%",
-                                  backgroundColor: "#D82E11",
-                                  zIndex: 1
-                                }}
-                              />
-                            </div>
-                        </ParallaxMotion>
-                    </motion.div>
-                    <div className='part-img'>
-                      <ParallaxMotion speedX={8} speedY={8} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
-                        <motion.img
-                          src="/assets/images/values/ambitious_2.webp" 
-                          alt="Founders House Ambitious Part" 
-                          style={{ y: ambitiousImg, scale: 1.1 }}
-                        />
-                      </ParallaxMotion>
-                    </div>
-                  </div>
-
-                  <motion.div className="part-img-title" style={{ y: ambitiousText }}>
-                    <ParallaxMotion speedX={24} speedY={24} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
-                        <h3>{homeContent.values.ambitious.title}</h3>
-                    </ParallaxMotion>
-                  </motion.div>
-                  
-                  <div className="ambitious-map">
-                    <motion.div className="content-img-container"
-                      style={{ y: ambitiousMap, rotateX: ambitiousRotateX, rotateY: ambitiousRotateY, rotateZ: ambitiousRotateZ }}
-                    >
-                      <div className="img-container-fade">
-                          <div className="img-gradient-left" />
-                          <div className="img-gradient-right" />
-                          <div className="img-gradient-top" />
-                          <div className="img-gradient-bottom" />
-                      </div>
-                      {/*<motion.div className="ambitious-map-inner" style={{ rotateX: ambitiousRotateX }}>*/}
-                        <div style={{ mixBlendMode: "multiply" }}>
-                          <ParallaxMotion background="#2B0906" speedX={16} speedY={16} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <motion.img
-                              className="section-5-map-img"
-                              src="/assets/models/birdseyemaps.webp"
-                              alt="2D Map"
-                              style={{ mixBlendMode: "multiply", width: "100%", height: "auto" }}
-                              animate={{  }}
-                              transition={{ duration: 0.6, ease: [0.17, 0.67, 0.3, 0.99] }}
-                            />
-                          </ParallaxMotion>
-                        </div>
-                        <ParallaxMotion speedX={16} speedY={16} easing={[0.17, 0.67, 0.3, 0.99]}>
-                          <motion.img
-                            className="section-5-map-img"
-                            src="/assets/models/radar.webp"
-                            alt="2D Map Pin"
-                            style={{ width: "100%", height: "auto", top: "0%" }}
-                            animate={{  }}
-                            transition={{ duration: 0.6, ease: [0.17, 0.67, 0.3, 0.99] }}
-                          />
-                        </ParallaxMotion>
-                      {/*</motion.div>*/}
-                    </motion.div>
-                  </div>
-                </div>
-
-
-                {/*------------------- NEXTGEN ------------------*/}
-                <div style={{display: 'flex', flexDirection: 'row', alignItems: 'stretch', width: '100%'}}>
-                  <div className="part part-nextgen" ref={nextgenSectionRef} style={{flex: 1, position: 'relative'}}>
-                    <motion.div 
-                      className="bg-shape"
-                      style={{  }}
-                      initial={{ scale: 1.2 }}
-                      animate={{ scale: inView ? 1 : 1.2 }}
-                      transition={{ type: 'spring', stiffness: 150, damping: 44 }}
-                    />
-
-                    <div className="part-img-wrapper">
-                      <motion.div className="part-img-squares" style={{ y: nextgenImgContent }}>
-                          <ParallaxMotion speedX={24} speedY={24} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                              <div className="square-1"></div>
-                          </ParallaxMotion>
-                          <ParallaxMotion speedX={35} speedY={35} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                              <div className="square-2"></div>
-                          </ParallaxMotion>
-                      </motion.div>
-                      <motion.div className="part-img-text" style={{ y: nextgenImgContent }}>
-                          <ParallaxMotion speedX={isMobileView ? 0 : 10} speedY={isMobileView ? 0 : 10} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                              <div style={{ position: 'relative', display: 'inline-block', overflow: 'hidden' }}>
-                                <p style={{ position: 'relative', zIndex: 0 }}>
-                                  {homeContent.values.nextgen.description}
-                                </p>
-                                <motion.div
-                                  initial={{ translateY: "0%" }}
-                                  whileInView={{ translateY: "100%" }}
-                                  transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                                  viewport={{ once: true, amount: 0.5 }}
-                                  style={{
-                                    position: "absolute",
-                                    top: 0,
-                                    left: 0,
-                                    width: "100%",
-                                    height: "100%",
-                                    backgroundColor: "#D82E11",
-                                    zIndex: 1
-                                  }}
-                                />
-                              </div>
-                          </ParallaxMotion>
-                      </motion.div>
-                      <div className='part-img'>
-                        <ParallaxMotion speedX={8} speedY={8} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
-                          <motion.img
-                            src="/assets/images/values/nextgen.webp" 
-                            alt="Founders House NextGen Part" 
-                            style={{ y: nextgenImg, scale: 1.1 }}
-                          />
-                        </ParallaxMotion>
-                      </div>
-                    </div>
-
-                    <motion.div className="part-img-title" style={{ y: nextgenText }}>
-                      <ParallaxMotion speedX={24} speedY={24} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
-                          <h3>{homeContent.values.nextgen.title}</h3>
-                      </ParallaxMotion>
-                    </motion.div>
-                  </div>
-                  {/* Sahkotalo image, desktop only */}
-                  <motion.div className="part-sahkotalo-image" style={{ y: nextgenBuilding }}>
-                    <div className="sahkotalo-img-parallax">
-                      <ParallaxMotion speedX={32} speedY={32} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                        <img 
-                          src="/assets/images/values/sahkotalo.webp" 
-                          alt="Sähkötalo"
-                          className="sahkotalo-img"
-                        />
-                      </ParallaxMotion>
-                    </div>
-                  </motion.div>
-                </div>
-
-
-                {/*------------------- BUILDERS ------------------*/}
-                <div className="part part-builders" ref={buildersSectionRef}>
-                  <motion.div 
-                    className="bg-shape" 
-                    style={{ y: buildersImg }}
-                    initial={{ scale: 1.2 }}
-                    animate={{ scale: inView ? 1 : 1.2 }}
-                    transition={{ type: 'spring', stiffness: 150, damping: 44 }}
-                  />
-                  <div className="part-img-wrapper">
-                    <motion.div className="part-img-squares" style={{ y: buildersImgContent }}>
-                        <ParallaxMotion speedX={24} speedY={24} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <div className="square-1"></div>
-                        </ParallaxMotion>
-                        <ParallaxMotion speedX={35} speedY={35} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <div className="square-2"></div>
-                        </ParallaxMotion>
-                    </motion.div>
-                    <motion.div className="part-img-text" style={{ y: buildersImgContent }}>
-                        <ParallaxMotion speedX={isMobileView ? 0 : 10} speedY={isMobileView ? 0 : 10} delay={0} easing={[0.17, 0.67, 0.3, 0.99]}>
-                            <div style={{ position: 'relative', display: 'inline-block', overflow: 'hidden' }}>
-                              <p style={{ position: 'relative', zIndex: 0 }}>
-                                {homeContent.values.builders.description}
-                              </p>
-                              <motion.div
-                                initial={{ translateY: "0%" }}
-                                whileInView={{ translateY: "100%" }}
-                                transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                                viewport={{ once: true, amount: 0.5 }}
-                                style={{
-                                  position: "absolute",
-                                  top: 0,
-                                  left: 0,
-                                  width: "100%",
-                                  height: "100%",
-                                  backgroundColor: "#D82E11",
-                                  zIndex: 1
-                                }}
-                              />
-                            </div>
-                        </ParallaxMotion>
-                    </motion.div>
-                    <div className='part-img'>
-                      <ParallaxMotion speedX={8} speedY={8} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
-                        <motion.img
-                          src="/assets/images/values/builders.webp" 
-                          alt="Founders House Builders Part" 
-                          style={{ y: buildersImg, scale: 1.1 }}
-                        />
-                      </ParallaxMotion>
-                    </div>
-                  </div>
-                  <motion.div className="part-img-title" style={{ y: buildersText }}>
-                    <ParallaxMotion speedX={24} speedY={24} delay={12} easing={[0.17, 0.67, 0.3, 0.99]}>
-                        <h3>{homeContent.values.builders.title}</h3>
-                    </ParallaxMotion>
-                  </motion.div>
-                </div>
-              </motion.div>
-
-
-              
-            </motion.div>
-          );
-        })()}
+        <ScrollSection isMobileView={isMobileView} />
 
         {/* ------------------------------------------------------------------------ */}
         {/* JOIN SECTION */}
@@ -944,7 +963,7 @@ return (
                       }}
                     />
                   </div>
-                  <Button className="cta-button" onClick={() => navigate('/join')} style={{ width: 'fit-content' }}>{homeContent.join.buttonText}</Button>
+                  <Button className="cta-button" onClick={() => navigateWithTransition('/join')} style={{ width: 'fit-content' }}>{homeContent.join.buttonText}</Button>
                 </div>
                 {/* Animated squares */}
                 <div className="join-img-square join-square-tl-1" />

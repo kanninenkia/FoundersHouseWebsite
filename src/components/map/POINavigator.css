@@ -14,6 +14,13 @@
 
 /* Removed - using global noise overlay instead */
 
+/* CSS Custom Properties for Mobile Safe Positioning */
+:root {
+  --poi-mobile-bottom-base: 1vh;
+  --poi-mobile-safe: env(safe-area-inset-bottom, 0px);
+  --poi-mobile-bottom: var(--poi-mobile-safe);
+}
+
 .poi-navigator {
   position: fixed;
   bottom: 0;
@@ -108,7 +115,7 @@
 
 .poi-list {
   display: grid;
-  grid-template-columns: repeat(11, auto);
+  grid-template-columns: repeat(10, auto);
   justify-content: center;
   align-items: center;
   padding: 0 2rem;
@@ -162,7 +169,7 @@
 /* Removed - POI items now appear clean above global noise overlay */
 
 /* Make FOUNDERS HOUSE visually prominent */
-.poi-item:nth-child(6) {
+.poi-item:nth-child(5) {
   font-size: 1rem;
   font-weight: 600;
   padding: 0.5rem 1.5rem;

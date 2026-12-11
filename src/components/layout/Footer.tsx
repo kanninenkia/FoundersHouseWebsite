@@ -8,6 +8,7 @@ const Footer: React.FC = () => {
     <footer className="footer">
       {/* Section 1: Sponsor / Partner Logos Row */}
       <div className="footer-sponsors">
+        <p className="footer-supported-label">SUPPORTED BY</p>
         <div className="sponsor-logos">
           <img
             src="/assets/logos/partners/Mask group.svg"
@@ -101,26 +102,28 @@ const Footer: React.FC = () => {
               TEAM@FOUNDERS-HOUSE.FI
             </a>
           </MagneticElement>
-          <MagneticElement strength={0.3} range={80}>
-            <a
-              href="https://www.linkedin.com/company/founders-house-helsinki/about/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="footer-link"
-            >
-              LINKEDIN
-            </a>
-          </MagneticElement>
-          <MagneticElement strength={0.3} range={80}>
-            <a
-              href="https://www.instagram.com/foundershousehelsinki/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="footer-link"
-            >
-              INSTAGRAM
-            </a>
-          </MagneticElement>
+          <div className="footer-social-links">
+            <MagneticElement strength={0.3} range={80}>
+              <a
+                href="https://www.linkedin.com/company/founders-house-helsinki/about/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-link"
+              >
+                LINKEDIN
+              </a>
+            </MagneticElement>
+            <MagneticElement strength={0.3} range={80}>
+              <a
+                href="https://www.instagram.com/foundershousehelsinki/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-link"
+              >
+                INSTAGRAM
+              </a>
+            </MagneticElement>
+          </div>
           <p className="footer-address">SÄHKÖTALO, 00100 HELSINKI</p>
         </div>
       </div>

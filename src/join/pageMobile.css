@@ -204,6 +204,16 @@
         height: 220px;
     }
 
+    .section-2 .first-border .button .custom-btn-content {
+        font-size: 1.3rem;
+        line-height: 1.3rem;
+        padding: 0.8rem 1.4em;
+    }
+
+    .section-2 .first-border .button .custom-btn-content .btn-content-inner {
+        height: 20px;
+    }
+
     .last-section {
         padding: 10% 0 55% 0;
         margin-top: 5vh;
@@ -271,6 +281,16 @@
         height: 200px;
     }
 
+    .section-2 .first-border .button .custom-btn-content {
+        font-size: 1.3rem;
+        line-height: 1.3rem;
+        padding: 0.8rem 1.4em;
+    }
+
+    .section-2 .first-border .button .custom-btn-content .btn-content-inner {
+        height: 20px;
+    }
+
     .last-section-content {
         width: 90%;
         margin-left: 5%;
@@ -278,7 +298,7 @@
     }
 
     .last-section-bg-container {
-        height: 64vh;
+        height: 100%;
     }
 
     .last-section-content:first-of-type {
