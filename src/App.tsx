@@ -9,6 +9,7 @@ import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import './App.css'
 import { applyPageMeta, type PageMetaConfig } from './helpers/pageMeta'
+import { registerLenis } from './helpers/scrollLock'
 
 // Lazy load route components
 // The map (LoadingScreen + 3D viewer) is lazy too, so pages without the map
@@ -215,6 +216,8 @@ function AppContent() {
       syncTouch: true,
     })
 
+    registerLenis(lenis)
+
     let rafId = 0
     function raf(time: number) {
       lenis.raf(time)
@@ -226,6 +229,7 @@ function AppContent() {
     return () => {
       // Previously the loop kept running after destroy(), stacking one extra rAF loop per route change
       cancelAnimationFrame(rafId)
+      registerLenis(null)
       lenis.destroy()
     }
   }, [location.pathname])

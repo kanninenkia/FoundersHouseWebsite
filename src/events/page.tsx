@@ -2,6 +2,7 @@ import "./page.css";
 import "./pageMobile.css";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import { lockScroll, unlockScroll } from "../helpers/scrollLock";
 import ParallaxMotion from '../effects/ParallaxMotion.tsx';
 import { Button } from '../components/ui';
 import { NavBar } from '../components/layout';
@@ -93,6 +94,20 @@ export default function EventsPage() {
       return () => clearTimeout(timer);
     }
   }, [stage, fontsReady]);
+
+  // No scrolling during the intro: otherwise visitors can scroll to the bottom
+  // before the content appears and end up on an empty area. Released once the
+  // highlights and calendar have faded in (they start at 3s into stage 2).
+  useEffect(() => {
+    lockScroll();
+    return () => unlockScroll();
+  }, []);
+
+  useEffect(() => {
+    if (stage !== 2) return;
+    const timer = setTimeout(() => unlockScroll(), 3000);
+    return () => clearTimeout(timer);
+  }, [stage]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
