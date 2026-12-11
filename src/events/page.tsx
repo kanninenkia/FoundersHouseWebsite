@@ -5,10 +5,12 @@ import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion"
 import ParallaxMotion from '../effects/ParallaxMotion.tsx';
 import { Button } from '../components/ui';
 import { NavBar } from '../components/layout';
+import { eventHighlights } from './hooks/events-data';
 
 const HEADER_IMG_SRC = "/assets/images/events/join-process.webp";
 const LUMA_CALENDAR_URL = "https://luma.com/founders-house_helsinki";
 const LUMA_EMBED_SRC = "https://luma.com/embed/calendar/cal-vomyAWNbgYPbFxm/events?lt=dark";
+
 
 const removeDuplicatePageCssSheets = () => {
   if (typeof document === "undefined") return false;
@@ -325,7 +327,7 @@ export default function EventsPage() {
                         animate={{ opacity: 1 }}
                         transition={{ delay: 2.6, duration: 1, ease: [0.11, 0.45, 0.08, 1.00] }}
                         >
-                          We host highly curated events, networking opportunities and community building sessions designed to accelerate your startup journey.
+                          We host highly curated events with top ecosystem partners, connecting founders and operators with the right people and resources.
                       </motion.h3>
                     </div>
                   </ParallaxMotion>
@@ -349,6 +351,30 @@ export default function EventsPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 3, duration: 1.2, ease: [0.11, 0.45, 0.08, 1.00] }}
           >
+            {/* Past event highlights: edited by hand in src/events/hooks/events-data.ts */}
+            {eventHighlights.length > 0 && (
+              <section className="event-highlights" aria-labelledby="event-highlights-title">
+                <h2 id="event-highlights-title" className="event-highlights-title">Event highlights</h2>
+                <div className="event-highlights-grid">
+                  {eventHighlights.map((event) => (
+                    <a
+                      key={event.lumaUrl}
+                      className="event-highlight-card"
+                      href={event.lumaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <div className="event-highlight-image">
+                        <img src={event.image} alt={event.title} loading="lazy" />
+                      </div>
+                      <p className="event-highlight-meta">{event.date}</p>
+                      <h3 className="event-highlight-name">{event.title}</h3>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+            <h2 className="event-highlights-title events-upcoming-title">Upcoming events</h2>
             <iframe
               className="events-calendar-frame"
               src={LUMA_EMBED_SRC}

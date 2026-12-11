@@ -9,7 +9,7 @@ All editable text content is now organized in dedicated content files:
 - **Home Page**: `src/home/home-content.ts`
 - **About Page**: `src/about/about-content.ts`
 - **Join Page**: `src/join/join-content.ts`
-- **Events Page**: `src/events/hooks/events-data.ts`
+- **Events Page highlights**: `src/events/hooks/events-data.ts` (photos go in `public/assets/images/events/highlights/`)
 
 ## How to Edit Content
 
@@ -112,8 +112,9 @@ If something breaks:
 - Community section
 
 ### Events Page (`src/events/hooks/events-data.ts`)
-- Individual event cards with:
+- The 4 "Event Highlights" cards above the Luma calendar (upcoming events come from Luma automatically)
+- Each card has:
   - Title
-  - Description
-  - Date and location
-  - Image path
+  - Date
+  - Image path (put photos in `public/assets/images/events/highlights/`)
+  - Luma link (the card opens the event's Luma page)
