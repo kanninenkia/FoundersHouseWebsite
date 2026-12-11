@@ -95,6 +95,11 @@ body.events-scroll {
 .events-page .header-wrapper {
     position: relative;
     width: 100%;
+    /* height/overflow are set explicitly because the About and Join pages style
+       .header-wrapper globally (100vh tall, clipped), and those rules stay loaded
+       after visiting them, which pushed this text under the event photos */
+    height: auto;
+    overflow: visible;
     padding-top: 24vh;
     z-index: 10;
 }
@@ -104,6 +109,8 @@ body.events-scroll {
     display: flex;
     flex-direction: column;
     width: 92%;
+    height: auto;
+    margin-top: 0;
     margin-left: 4%;
     justify-content: flex-start;
     align-items: flex-start;
@@ -132,6 +139,7 @@ body.events-scroll {
 
 .events-page .header-h3-wrapper {
     width: 100%;
+    margin-top: 0;
     pointer-events: auto;
 }
 
