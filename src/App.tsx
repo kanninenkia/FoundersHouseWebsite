@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, lazy } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { LoadingScreen, TransitionOverlay } from './components/transitions'
+import { TransitionOverlay } from './components/transitions/TransitionOverlay'
 import { TransitionProvider, useTransition } from './components/transitions/TransitionContext'
 import PageContent from './components/transitions/PageContent'
 import CookieBanner from './components/ui/CookieBanner'
@@ -11,6 +11,10 @@ import './App.css'
 import { applyPageMeta, type PageMetaConfig } from './helpers/pageMeta'
 
 // Lazy load route components
+// The map (LoadingScreen + 3D viewer) is lazy too, so pages without the map
+// don't download the 3D engine. It is preloaded in the background below.
+const loadMap = () => import('./components/transitions/LoadingScreen')
+const LoadingScreen = lazy(() => loadMap().then(module => ({ default: module.LoadingScreen })))
 const Home = lazy(() => import('./home').then(module => ({ default: module.Home })))
 const AboutPage = lazy(() => import('./about/page'))
 const JoinPage = lazy(() => import('./join/page'))
@@ -128,6 +132,24 @@ function AppContent() {
       import('./home')
     }
   }, [scrollProgress])
+
+  // On other pages, fetch the map code once the page is idle, so going to the
+  // map later is instant without slowing down the page being opened now
+  useEffect(() => {
+    if (location.pathname === '/') return
+    const w = window as any
+    let id: any
+    const schedule = () => {
+      id = w.requestIdleCallback ? w.requestIdleCallback(() => loadMap(), { timeout: 5000 }) : setTimeout(() => loadMap(), 2000)
+    }
+    // Wait for the page's own images to finish first
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
+    return () => {
+      window.removeEventListener('load', schedule)
+      if (id !== undefined) (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id))
+    }
+  }, [location.pathname])
 
   useEffect(() => {
     setHasMounted(true)

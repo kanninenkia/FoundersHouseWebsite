@@ -1,0 +1,18 @@
+# Browser caching rules for Netlify.
+
+# Built code: file names change on every deploy, so it is safe to cache for a year.
+/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Photos, 3D map files and the map decoder: cache for a day, then check for a
+# newer version in the background. A photo replaced under the same file name
+# can take up to a day to show for returning visitors (use a new file name to
+# make it show at once).
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/models/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/draco/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
