@@ -38,6 +38,11 @@
 .custom-btn[data-disable-overlay="true"] .char-clone {
   display: none;
 }
+/* Without the clone there is nothing to slide in, so keep the label in place on hover/tap
+   (otherwise the text slides out and the button looks empty) */
+.custom-btn[data-disable-overlay="true"]:hover .char-original {
+  transform: none;
+}
 .custom-btn[data-disable-overlay="true"] .custom-btn-content {
   overflow: visible;
 }

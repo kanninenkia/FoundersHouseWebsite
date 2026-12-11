@@ -30,6 +30,8 @@ interface HelsinkiViewerProps {
   showUI?: boolean
   staticMode?: boolean; // disables drag/zoom/pan, enables only mouse-move camera
   environmentColor?: string; // custom background/environment color
+  /** Skip drawing frames while the map is fully hidden (e.g. behind the loading screen) */
+  renderPaused?: boolean
 }
 
 export const HelsinkiViewer = ({
@@ -39,6 +41,7 @@ export const HelsinkiViewer = ({
   onMapLoadingChange,
   staticMode = false,
   environmentColor,
+  renderPaused = false,
 }: HelsinkiViewerProps) => {
   const { navigateWithTransition } = useTransition()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -67,6 +70,8 @@ export const HelsinkiViewer = ({
     const animationPausedRef = useRef<boolean>(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const isMenuOpenRef = useRef<boolean>(false)
+  const renderPausedRef = useRef<boolean>(renderPaused)
+  renderPausedRef.current = renderPaused
   const lastInteractionTime = useRef<number>(Date.now())
   const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 })
   const targetCursorPosition = useRef({ x: 0, y: 0 })
@@ -89,7 +94,8 @@ export const HelsinkiViewer = ({
     }
   }, [isTransitionActive])
 
-  const handleLearnMoreClick = useCallback((event?: { preventDefault?: () => void }) => {
+  // Hero buttons ("Learn more" → /home, "Join us" → /join) share the same zoom-in transition
+  const handleHeroNavigate = useCallback((path: '/home' | '/join', event?: { preventDefault?: () => void }) => {
     event?.preventDefault?.()
 
     if (isTransitionActive) return
@@ -108,10 +114,10 @@ export const HelsinkiViewer = ({
     }
 
     const doNavigate = () => {
-      sessionStorage.setItem('transitioningToLearnMore', 'true')
+      if (path === '/home') sessionStorage.setItem('transitioningToLearnMore', 'true')
       sessionStorage.setItem('skipIntro', 'true')
       sessionStorage.setItem('hasVisitedMap', 'true')
-      navigateWithTransition('/home')
+      navigateWithTransition(path)
       setIsTransitionActive(false)
     }
 
@@ -278,7 +284,7 @@ export const HelsinkiViewer = ({
       const animate = (currentTime: number) => {
         if (sceneRef.current) {
           // Pause rendering when menu is open to improve performance
-          if (!isMenuOpenRef.current) {
+          if (!isMenuOpenRef.current && !renderPausedRef.current) {
             // CHROME FIX: Always update, but track frame timing for smoothness
             const frameTime = currentTime - lastFrameTimeRef.current
             lastFrameTimeRef.current = currentTime
@@ -571,15 +577,26 @@ export const HelsinkiViewer = ({
               transition: 'opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 2s cubic-bezier(0.17, 0.67, 0.3, 0.99)',
               transform: `translate(${mousePos.x * 24}px, ${mousePos.y * 24}px)` }}
           >
-            <Button 
-              className="hero-learn-more-btn" 
-              onClick={() => handleLearnMoreClick()}
-              style={{
-                pointerEvents: showHeroText && heroTextOpacity > 0.5 ? 'auto' : 'none'
-              }}
-            >
-              Learn more
-            </Button>
+            <div className="hero-buttons-row">
+              <Button
+                className="hero-learn-more-btn"
+                onClick={() => handleHeroNavigate('/home')}
+                style={{
+                  pointerEvents: showHeroText && heroTextOpacity > 0.5 ? 'auto' : 'none'
+                }}
+              >
+                Learn more
+              </Button>
+              <Button
+                className="hero-learn-more-btn hero-join-btn"
+                onClick={() => handleHeroNavigate('/join')}
+                style={{
+                  pointerEvents: showHeroText && heroTextOpacity > 0.5 ? 'auto' : 'none'
+                }}
+              >
+                Join us
+              </Button>
+            </div>
           </div>
         </div>
       </div>

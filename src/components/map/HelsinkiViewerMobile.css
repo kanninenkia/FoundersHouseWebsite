@@ -106,3 +106,23 @@
     font-size: 9px;
   }
 }
+
+/* Phones: keep "Learn more" + "Join us" on one row without clipping */
+@media (max-width: 768px) {
+  .hero-buttons-row {
+    gap: 0.9rem;
+    margin-top: -20px;
+  }
+
+  .hero-buttons-row .custom-btn.hero-learn-more-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin-top: 0;
+    transform: none;
+  }
+
+  .hero-buttons-row .hero-learn-more-btn .custom-btn-content {
+    font-size: 17px;
+    padding: 0.6em 1.2em;
+  }
+}

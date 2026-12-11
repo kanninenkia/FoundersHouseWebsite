@@ -194,6 +194,44 @@ function processMainMap(
 }
 
 /**
+ * Upload a model's textures to the GPU a few per frame, so the page keeps animating
+ * instead of stalling on hundreds of uploads at once.
+ */
+async function uploadTexturesGradually(
+  renderer: THREE.WebGLRenderer,
+  model: THREE.Object3D,
+  perFrame = 6
+): Promise<void> {
+  const textures = new Set<THREE.Texture>()
+  model.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return
+    const materials = Array.isArray(child.material) ? child.material : [child.material]
+    materials.forEach((mat) => {
+      if (!mat) return
+      Object.values(mat).forEach((value) => {
+        if (value instanceof THREE.Texture) textures.add(value)
+      })
+    })
+  })
+
+  const list = [...textures]
+  for (let i = 0; i < list.length; i += perFrame) {
+    list.slice(i, i + perFrame).forEach((texture) => {
+      try {
+        renderer.initTexture(texture)
+      } catch {
+        // Not fatal: the texture will upload on first render instead
+      }
+    })
+    // Yield a frame between batches (with a timer fallback: background tabs don't run rAF)
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 100)
+      requestAnimationFrame(() => { clearTimeout(timer); resolve() })
+    })
+  }
+}
+
+/**
  * Load main map model
  */
 export async function loadDualModels(params: DualLoadParams): Promise<DualLoadResult> {
@@ -222,16 +260,21 @@ export async function loadDualModels(params: DualLoadParams): Promise<DualLoadRe
       : new THREE.Color(0xFFF8F2)
 
     processMainMap(mainMapModel, camera, fadeColor)
-    scene.add(mainMapModel)
 
-    // Compile shaders without blocking the main thread (replaces 6 synchronous full-scene renders)
+    // Prepare the GPU BEFORE the model joins the scene. The render loop is already running,
+    // so adding it first would make the next frame compile every shader and upload every
+    // texture synchronously: one long freeze while the loading animation is playing.
     if (renderer) {
       try {
-        await renderer.compileAsync(scene, camera)
+        // Compile shaders off the main thread, using the scene's lights
+        await renderer.compileAsync(mainMapModel, camera, scene)
       } catch {
         // Not fatal: shaders will compile lazily on first render
       }
+      await uploadTexturesGradually(renderer, mainMapModel)
     }
+
+    scene.add(mainMapModel)
 
     // Wait one frame so GPU uploads happen before the render loop gets the "loaded" signal
     requestAnimationFrame(() => {

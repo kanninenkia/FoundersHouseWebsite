@@ -662,3 +662,11 @@
     display: none;
   }
 }
+
+/* "Learn more" + "Join us" side by side */
+.hero-buttons-row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  pointer-events: none;
+}

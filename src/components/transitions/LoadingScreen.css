@@ -69,36 +69,23 @@
 }
 
 .map-container.expand {
-  position: fixed;
-  top: 40vh;
-  left: 50%;
-  width: 100vw;
-  height: 100vh;
-  background: transparent;
+  /* Moved with transform (not top/left) so the compositor animates it without re-layout */
   z-index: 2;
   opacity: 1;
-  animation: mapExpandToFull 1.2s cubic-bezier(.4,.25,0,1) forwards;
-  will-change: top, left, width, height, transform;
   overflow: hidden;
-  transform: translateX(-50%) scaleX(0.9);
-  transition: none;
+  transform: translate3d(0, 40vh, 0) scaleX(0.9);
   transform-origin: top center;
+  animation: mapExpandToFull 1.2s cubic-bezier(.4,.25,0,1) forwards;
+  will-change: transform;
+  transition: none;
 }
 
 @keyframes mapExpandToFull {
   0% {
-    top: 40vh;
-    left: 50%;
-    width: 100vw;
-    height: 100vh;
-    transform: translateX(-50%) scaleX(0.9);
+    transform: translate3d(0, 40vh, 0) scaleX(0.9);
   }
   100% {
-    top: 0;
-    left: 50%;
-    width: 100vw;
-    height: 100vh;
-    transform: translateX(-50%) scaleX(1);
+    transform: translate3d(0, 0, 0) scaleX(1);
   }
 }
 .text-page .corner-label.fade-in-persist {
@@ -123,35 +110,22 @@
 }
 
 .map-container.slide-in {
-  position: fixed;
-  top: 100vh;
-  left: 50%;
-  width: 100vw;
-  height: 100vh;
-  background: transparent;
+  /* Moved with transform (not top/left) so the compositor animates it without re-layout */
   z-index: 2;
   opacity: 1;
-  animation: mapSlideInToForty 1.8s cubic-bezier(0.3, 0.43, 0, 1) forwards;
-  will-change: top, left, width, transform;
   overflow: hidden;
-  transform: translateX(-50%) scaleX(0.9);
+  transform: translate3d(0, 100vh, 0) scaleX(0.9);
+  animation: mapSlideInToForty 1.8s cubic-bezier(0.3, 0.43, 0, 1) forwards;
+  will-change: transform;
   transition: none;
 }
 
 @keyframes mapSlideInToForty {
   0% {
-    top: 100vh;
-    left: 50%;
-    width: 100vw;
-    height: 100vh;
-    transform: translateX(-50%) scaleX(0.9);
+    transform: translate3d(0, 100vh, 0) scaleX(0.9);
   }
   100% {
-    top: 40vh;
-    left: 50%;
-    width: 100vw;
-    height: 100vh;
-    transform: translateX(-50%) scaleX(0.9);
+    transform: translate3d(0, 40vh, 0) scaleX(0.9);
   }
 }
 .fade-up-text {
@@ -293,8 +267,9 @@
 .loading-logo {
   position: relative;
   z-index: 2;
-  transition: filter 4.5s cubic-bezier(0.22, 1, 0.36, 1), 
-              opacity 4.5s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Must finish within the 0.8s 'logo-blur' stage, or the logo is removed mid-blur */
+  transition: filter 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: filter, opacity;
   backface-visibility: hidden;
 }
@@ -341,13 +316,28 @@
 
 .loading-bar {
   height: 100%;
-  width: 0%;
+  width: 100%;
   background: #FFFFFF;
   border-radius: 1px;
-  will-change: width;
-  contain: layout style paint;
-  transform: translateZ(0);
+  /* Fill via transform so the compositor animates it, independent of main-thread work */
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: loadingBarFill 3s linear forwards;
+  will-change: transform;
   pointer-events: none;
+}
+
+@keyframes loadingBarFill {
+  to { transform: scaleX(1); }
+}
+
+/* Background photo fades out with the logo instead of disappearing at once */
+.loading-background-image {
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.loading-background-image.fade-out {
+  opacity: 0;
 }
 
 /* Blocks container for pixelation effect - covers the background image and logo */
@@ -467,7 +457,6 @@
   z-index: 2;
   opacity: 1;
   overflow: hidden;
-  will-change: top;
   transform: none;
   backface-visibility: hidden;
   -webkit-font-smoothing: antialiased;
@@ -941,18 +930,10 @@
 
   @keyframes mapSlideInToFortyMobile {
     0% {
-      top: 100vh;
-      left: 50%;
-      width: 100vw;
-      height: 100vh;
-      transform: translateX(-50%) scaleX(0.9);
+      transform: translate3d(0, 100vh, 0) scaleX(0.9);
     }
     100% {
-      top: 65vh;
-      left: 50%;
-      width: 100vw;
-      height: 100vh;
-      transform: translateX(-50%) scaleX(0.9);
+      transform: translate3d(0, 65vh, 0) scaleX(0.9);
     }
   }
 
@@ -963,18 +944,10 @@
 
   @keyframes mapExpandToFullMobile {
     0% {
-      top: 65vh;
-      left: 50%;
-      width: 100vw;
-      height: 100vh;
-      transform: translateX(-50%) scaleX(0.9);
+      transform: translate3d(0, 65vh, 0) scaleX(0.9);
     }
     100% {
-      top: 0;
-      left: 50%;
-      width: 100vw;
-      height: 100vh;
-      transform: translateX(-50%) scaleX(1);
+      transform: translate3d(0, 0, 0) scaleX(1);
     }
   }
 }

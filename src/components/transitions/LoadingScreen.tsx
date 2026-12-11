@@ -104,34 +104,8 @@ export const LoadingScreen = ({ onComplete, duration, scrollProgress, isReturnVi
     return () => window.removeEventListener('keydown', handleKeyPress)
   }, [showSkipButton, stage])
 
-  useEffect(() => {
-    if (scrollProgress > 0 || (stage !== 'logo-loading' && stage !== 'return-loading')) return
-
-    const startTime = performance.now()
-    const duration = 3000
-    let animationFrameId: number
-
-    const animate = (currentTime: number) => {
-      const elapsed = currentTime - startTime
-      const progress = Math.min((elapsed / duration) * 100, 100)
-
-      if (loadingBarRef.current) {
-        loadingBarRef.current.style.width = `${progress}%`
-      }
-
-      if (progress < 100) {
-        animationFrameId = requestAnimationFrame(animate)
-      }
-    }
-
-    animationFrameId = requestAnimationFrame(animate)
-
-    return () => {
-      if (animationFrameId) {
-        cancelAnimationFrame(animationFrameId)
-      }
-    }
-  }, [scrollProgress, stage])
+  // The loading bar fill is a pure CSS animation (see .loading-bar in LoadingScreen.css),
+  // so it stays smooth while the 3D map is being parsed on the main thread.
 
   useEffect(() => {
     if (scrollProgress > 0) return
@@ -207,7 +181,8 @@ export const LoadingScreen = ({ onComplete, duration, scrollProgress, isReturnVi
           setStage('complete')
           clearInterval(checkInterval)
         }
-      } else if (shouldSkipIntro) {
+      } else {
+        // First visit: logo → map (the two intro text screens were removed)
         if (elapsed >= 500 && elapsed < 1300) {
           setStage('logo-blur')
         } else if (elapsed >= 1300 && elapsed < 3100) {
@@ -215,26 +190,6 @@ export const LoadingScreen = ({ onComplete, duration, scrollProgress, isReturnVi
         } else if (elapsed >= 3100 && elapsed < 4600) {
           setStage('map-expand')
         } else if (elapsed >= 4600) {
-          setStage('complete')
-          clearInterval(checkInterval)
-        }
-      }
-      else {
-        if (elapsed >= 500 && elapsed < 1300) {
-          setStage('logo-blur')
-        } else if (elapsed >= 1300 && elapsed < 2800) {
-          setStage('pixel-out-to-text1')
-        } else if (elapsed >= 2800 && elapsed < 5600) {
-          setStage('text1')
-          // Fade text1 out shortly before text2 takes over
-          if (elapsed >= 5200) setFadeOutText1(true)
-        } else if (elapsed >= 5600 && elapsed < 7800) {
-          setStage('text2')
-        } else if (elapsed >= 7800 && elapsed < 8300) {
-          setStage('map-slide-in')
-        } else if (elapsed >= 10400 && elapsed < 11900) {
-          setStage('map-expand')
-        } else if (elapsed >= 11900) {
           setStage('complete')
           clearInterval(checkInterval)
         }
@@ -310,21 +265,11 @@ export const LoadingScreen = ({ onComplete, duration, scrollProgress, isReturnVi
             >HELSINKI, FINLAND</span>
           </>}
           <div className={`text-centered align-left${stage === 'map-slide-in' ? ' text-pushed-by-box' : ''}${stage === 'map-expand' ? ' text-pushed-expand' : ''}`} style={{ opacity: !isReturn && (stage === 'text1' || stage === 'text2' || stage === 'map-slide-in' || stage === 'map-expand' || stage === 'complete') ? 1 : 0 }}>
-            <div style={{ display: stage === 'text1' && showText1 ? 'block' : 'none' }}>
-              <div className="fade-up-wrapper"><AnimatedText text="FOR THE NEXT" fadeUp={true} fadeOut={fadeOutText1} /></div>
-              <div className="fade-up-wrapper"><AnimatedText text="FOUNDER GENERATION" fadeUp={true} fadeOut={fadeOutText1} /></div>
-            </div>
-            <div
-              style={{ display: !isReturn && (stage === 'text2' || stage === 'map-slide-in' || stage === 'map-expand' || stage === 'complete') ? 'block' : 'none' }}
-            >
-              <div className="fade-up-wrapper"><AnimatedText text="WHERE BUILDERS CONVERGE," fadeUp /></div>
-              <div className="fade-up-wrapper"><AnimatedText text="WHERE POTENTIAL MULTIPLIES" fadeUp /></div>
-            </div>
           </div>
         </div>
 
         {showBackgroundImage && (
-          <div className={`loading-background-image ${shouldFadeOutForReturn ? 'return-fade-out' : ''}`}>
+          <div className={`loading-background-image ${shouldFadeOutForReturn ? 'return-fade-out' : ''}${stage === 'logo-blur' ? ' fade-out' : ''}`}>
             <img
               src={loadingImage}
               alt="Founders House"
@@ -390,6 +335,7 @@ export const LoadingScreen = ({ onComplete, duration, scrollProgress, isReturnVi
               shouldLoad={true}
               shouldPause={false}
               onMapLoadingChange={setMapLoadingState}
+              renderPaused={stage === 'logo-loading' || stage === 'return-loading' || stage === 'return-pixel-in'}
               scrollProgress={(stage === 'map-expand' || stage === 'complete' || stage === 'return-pixel-out') ? 1 : 0}
             />
           </div>
